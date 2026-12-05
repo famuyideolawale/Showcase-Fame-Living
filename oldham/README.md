@@ -1,4 +1,4 @@
-# Greaves Street, Oldham — project site
+# Oldham — project site
 
 A ten-bedroom HMO at 5 Greaves Street, Oldham OL1 1QN, by Fame Living: ten en-suite rooms over three floors, three shared kitchens, a living and dining room and a shared bathroom.
 
