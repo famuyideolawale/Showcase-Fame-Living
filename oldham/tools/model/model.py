@@ -235,7 +235,7 @@ L[2] = {"y": F2, "ceil": 2.4, "top": 9.15, "part": p, "diag": [],
 # floor areas from the drawing (bedroom / combined with en-suite)
 AREAS = {1: (17.3, 23.2), 2: (14.5, 20.0), 3: (9.6, 12.8), 4: (19.4, 24.3), 5: (17.1, 20.8), 6: (18.6, 22.6), 7: (10.0, 13.4), 8: (11.3, 14.2), 9: (10.9, 13.9), 10: (14.9, 17.8)}
 LEVEL_OF = {1: 0, 2: 0, 3: 0, 4: 0, 5: 1, 6: 1, 7: 1, 8: 2, 9: 2, 10: 2}
-ASPECT = {1: 'Rear', 2: 'Greaves Street', 3: 'Rear bay', 4: 'Greaves Street and side', 5: 'Rear', 6: 'Greaves Street', 7: 'Rear bay', 8: 'Rear dormer', 9: 'Front dormer', 10: 'Front dormer'}
+ASPECT = {1: 'Rear', 2: 'Front', 3: 'Rear bay', 4: 'Front and side', 5: 'Rear', 6: 'Front', 7: 'Rear bay', 8: 'Rear dormer', 9: 'Front dormer', 10: 'Front dormer'}
 FLOOR = {0: 'Ground', 1: 'First', 2: 'Second'}
 
 out = {"name": "Greaves Street", "address": "5 Greaves Street, Oldham OL1 1QN", "W": W, "D": FRONT_Z,

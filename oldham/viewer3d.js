@@ -635,7 +635,7 @@
     const f = this.floor, A = [];
     const add = (x, y, z, t, k) => A.push({ p: new THREE.Vector3(x - CX, y, z - CZ), t, k });
     if (f === 'all') {
-      add(6.0, V.G + 3.1, M.D + .5, 'Front door · Greaves Street', 'core');
+      add(6.0, V.G + 3.1, M.D + .5, 'Front door', 'core');
       add(2.4, V.G + 1.6, M.D + .5, 'Ground floor · Rooms 1–4', 'flat');
       add(9.6, V.F1 + 1.6, M.D + .5, 'First floor · Rooms 5–7', 'flat');
       add(6.0, V.F2 + 2.4, 10.9, 'Second floor · Rooms 8–10', 'flat');
