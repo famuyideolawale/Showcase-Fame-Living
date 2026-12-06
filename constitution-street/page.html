@@ -17,6 +17,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../assets/common.css">
+<script src="../assets/common.js"></script>
 <style>
 /* Layout: plum hero with the live key plan as navigator; homes grid; 3D building band; investor, location and enquiry bands */
 :root{
@@ -888,7 +890,7 @@ dialog.lb::backdrop{background:rgba(10,7,12,.92)}
       </ul>
       <p class="note">Directions are approximate. Check walking times with a map.</p>
     </div>
-    <div class="map" aria-label="Schematic map of the area">
+    <div class="map" data-map="{&quot;name&quot;: &quot;Constitution Street&quot;, &quot;at&quot;: [57.15132, -2.089688], &quot;poi&quot;: [{&quot;name&quot;: &quot;Aberdeen beach&quot;, &quot;at&quot;: [57.150244, -2.077243]}, {&quot;name&quot;: &quot;Castlegate&quot;, &quot;at&quot;: [57.147922, -2.093711]}, {&quot;name&quot;: &quot;Marischal College&quot;, &quot;at&quot;: [57.149528, -2.096843]}, {&quot;name&quot;: &quot;Aberdeen railway station&quot;, &quot;at&quot;: [57.143741, -2.098627]}, {&quot;name&quot;: &quot;Pittodrie Stadium&quot;, &quot;at&quot;: [57.158735, -2.088418]}]}" aria-label="Schematic map of the area">
       <svg viewBox="0 0 560 360" role="img" aria-label="Schematic: Constitution Street running east from King Street towards the sea, with the Beach Boulevard to the south and the city centre to the south-west">
         <rect width="560" height="360" fill="var(--paper)"/>
         <path d="M470 0 C455 90 470 200 455 360 L560 360 L560 0Z" fill="var(--water)" opacity=".85"/>
@@ -1306,6 +1308,8 @@ function openUnit(n){
   if(bv)bv.paused=true;
   if(!dlg.open)dlg.showModal();
 }
+/* shared features (assets/common.js): links to one home, printable sheet, summary, structured data */
+window.FL_PAGE={word:'Flat',project:'Constitution Street',open:n=>openUnit(n),cur:()=>current,has:n=>!!byN[n],plan:n=>planSVG(mkSVG(),{pos:n,labels:true}).outerHTML,ld:()=>({'@context':'https://schema.org','@type':'ApartmentComplex',name:'Constitution Street',url:location.origin+location.pathname,image:new URL('og-image.jpg',location.href).href,address:{'@type':'PostalAddress',streetAddress:'19 Constitution Street',addressLocality:'Aberdeen',postalCode:'AB24 5EU',addressCountry:'GB'},geo:{'@type':'GeoCoordinates',latitude:57.15132,longitude:-2.089688},numberOfAccommodationUnits:units.length,numberOfAvailableAccommodationUnits:units.filter(u=>u.status==='Available').length,provider:{'@type':'Organization',name:'Fame Living Ltd',url:'https://fameliving.co.uk/',email:'info@fameliving.co.uk',telephone:'+44 1224 600160'},...(units.some(u=>u.price)?{offers:{'@type':'AggregateOffer',priceCurrency:'GBP',lowPrice:Math.min(...units.filter(u=>u.price).map(u=>u.price)),highPrice:Math.max(...units.filter(u=>u.price).map(u=>u.price)),offerCount:units.filter(u=>u.status==='Available').length}}:{})})};
 function syncFavBtn(){document.getElementById('d-fav').textContent=favs.has(current)?'Saved ♥ · remove':'Save to favourites'}
 function setTab(t){
   if(maxHost&&maxHost!==bview)setMax(maxHost,false);
@@ -1421,9 +1425,11 @@ if(anyPrice)fetch('https://open.er-api.com/v6/latest/GBP').then(r=>r.ok?r.json()
 
 /* ---------- analytics ---------- */
 function track(name,props){try{if(window.plausible)window.plausible(name,{props:props||{}});if(window.gtag)window.gtag('event',name,props||{})}catch(e){}}
-(function(){const a=CONFIG.analytics||{};
+(function(){const a=CONFIG.analytics||{};if(!a.plausibleDomain&&!a.ga4)return;
+  const go=function(){
   if(a.plausibleDomain){window.plausible=window.plausible||function(){(window.plausible.q=window.plausible.q||[]).push(arguments)};const s=document.createElement('script');s.defer=true;s.dataset.domain=a.plausibleDomain;s.src='https://plausible.io/js/script.js';document.head.appendChild(s)}
   if(a.ga4){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',a.ga4);const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(a.ga4);document.head.appendChild(s)}
+  };(window.FL_consent||(f=>f()))(go);
 })();
 
 /* ---------- rents and buying both ---------- */

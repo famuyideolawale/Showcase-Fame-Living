@@ -24,6 +24,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Poppins:wght@400;500;600&display=swap">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Fame Living Ltd", "url": "https://fameliving.co.uk/", "email": "info@fameliving.co.uk", "telephone": "+44 1224 600160", "address": {"@type": "PostalAddress", "streetAddress": "Suite 4, International Base, Greenwell Road", "addressLocality": "Aberdeen", "postalCode": "AB12 3AX", "addressCountry": "GB"}, "parentOrganization": {"@type": "Organization", "name": "Fame Capital Group"}}</script>
 <style>
 /* Layout: a forest-green opening band with the isometric cube drawing itself, then one full-width banner per project,
    then the Acquire / Enhance / Deliver sequence and contact. Colours from fameliving.co.uk, set sharper and bigger. */
@@ -212,8 +213,11 @@ a.proj:hover .go .arrow{background:var(--gold);border-color:var(--gold);color:#1
 .foot .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
 @media (min-width:761px){.legal-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media (max-width:760px){.foot .legal{flex-direction:column;align-items:flex-start;gap:10px}}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--gold);color:#1E2621;padding:10px 16px;border-radius:3px;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
 </style>
 
+<a class="skip" href="#projects">Skip to projects</a>
 <header class="top">
   <div class="wrap">
     <a class="mark" href="#top" aria-label="Fame Living showcase, home">
@@ -297,7 +301,7 @@ a.proj:hover .go .arrow{background:var(--gold);border-color:var(--gold);color:#1
       <div><span class="label">Office</span>Suite 4, International Base, Greenwell Road, Aberdeen AB12 3AX</div>
       <div><span class="label">Company site</span><a href="https://fameliving.co.uk/" target="_blank" rel="noopener">fameliving.co.uk</a></div>
     </div>
-    <div class="legal"><span class="legal-txt">© <span id="yr">2026</span> Fame Living Ltd, part of Fame Capital Group · 3D views are generated from architects' drawings; prices, yields and timings are estimates and may change.</span><button class="foot-theme" type="button" data-theme-toggle><svg class="i-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Light theme</span></button></div>
+    <div class="legal"><span class="legal-txt">© <span id="yr">2026</span> Fame Living Ltd, part of Fame Capital Group · 3D views are generated from architects' drawings; prices, yields and timings are estimates and may change. · <a href="privacy/">Privacy</a></span><button class="foot-theme" type="button" data-theme-toggle><svg class="i-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><svg class="i-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.6A7 7 0 0 1 7.4 3.5a7 7 0 1 0 9.1 9.1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Light theme</span></button></div>
   </div>
 </footer>
 

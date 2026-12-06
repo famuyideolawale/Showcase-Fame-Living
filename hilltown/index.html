@@ -23,6 +23,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../assets/common.css">
+<script src="../assets/common.js"></script>
 <style>
 /* Layout: harbour-navy hero with the live key plan as navigator; homes grid; 3D building band; investor, location and enquiry bands */
 :root{
@@ -642,6 +644,7 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
       <div><p class="eyebrow">The homes</p><h2>Choose your flat</h2></div>
       <p>Five two-bedroom flats over three floors. Flat 1 has the ground floor and its own terrace; the four upper flats each have a bay window to Hilltown and a balcony at the back.</p>
     </div>
+    <div class="fl-sum" id="fl-sum" aria-label="Flats by type"></div>
     <div class="filters" role="group" aria-label="Filter flats">
       <div class="fgroup"><span class="lbl" id="lb-floor">Floor</span>
         <div class="seg" data-filter="floor" aria-labelledby="lb-floor">
@@ -856,7 +859,7 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
       </ul>
       <p class="note">Directions are approximate. Check walking times with a map.</p>
     </div>
-    <div class="map" aria-label="Schematic map of the area">
+    <div class="map" data-map="{&quot;name&quot;: &quot;Hilltown&quot;, &quot;at&quot;: [56.466849, -2.972755], &quot;poi&quot;: [{&quot;name&quot;: &quot;Dundee railway station&quot;, &quot;at&quot;: [56.456615, -2.970897]}, {&quot;name&quot;: &quot;V&A Dundee&quot;, &quot;at&quot;: [56.457223, -2.967036]}, {&quot;name&quot;: &quot;Wellgate Centre&quot;, &quot;at&quot;: [56.464125, -2.969682]}, {&quot;name&quot;: &quot;Abertay University&quot;, &quot;at&quot;: [56.463255, -2.974498]}, {&quot;name&quot;: &quot;University of Dundee&quot;, &quot;at&quot;: [56.457976, -2.982142]}]}" aria-label="Schematic map of the area">
       <svg viewBox="0 0 560 360" role="img" aria-label="Schematic: Hilltown climbing north from the Wellgate and the city centre, with the River Tay to the south">
         <rect width="560" height="360" fill="var(--paper)"/>
         <path d="M0 300 C140 285 300 300 420 290 S520 280 560 284 L560 360 L0 360Z" fill="var(--water)" opacity=".85"/>
@@ -1255,6 +1258,8 @@ function openUnit(n){
   if(bv)bv.paused=true;
   if(!dlg.open)dlg.showModal();
 }
+/* shared features (assets/common.js): links to one home, printable sheet, summary, structured data */
+window.FL_PAGE={word:'Flat',project:'Hilltown',open:n=>openUnit(n),cur:()=>current,has:n=>!!byN[n],plan:n=>planSVG(mkSVG(),{pos:n,labels:true}).outerHTML,units:()=>units,ld:()=>({'@context':'https://schema.org','@type':'ApartmentComplex',name:'Hilltown',url:location.origin+location.pathname,image:new URL('og-image.jpg',location.href).href,address:{'@type':'PostalAddress',streetAddress:'112–114 Hilltown',addressLocality:'Dundee',postalCode:'DD3 7BG',addressCountry:'GB'},geo:{'@type':'GeoCoordinates',latitude:56.466849,longitude:-2.972755},numberOfAccommodationUnits:units.length,numberOfAvailableAccommodationUnits:units.filter(u=>u.status==='Available').length,provider:{'@type':'Organization',name:'Fame Living Ltd',url:'https://fameliving.co.uk/',email:'info@fameliving.co.uk',telephone:'+44 1224 600160'},...(units.some(u=>u.price)?{offers:{'@type':'AggregateOffer',priceCurrency:'GBP',lowPrice:Math.min(...units.filter(u=>u.price).map(u=>u.price)),highPrice:Math.max(...units.filter(u=>u.price).map(u=>u.price)),offerCount:units.filter(u=>u.status==='Available').length}}:{})})};
 function syncFavBtn(){document.getElementById('d-fav').textContent=favs.has(current)?'Saved ♥ · remove':'Save to favourites'}
 function setTab(t){
   if(maxHost&&maxHost!==bview)setMax(maxHost,false);
@@ -1371,9 +1376,11 @@ fetch('https://open.er-api.com/v6/latest/GBP').then(r=>r.ok?r.json():null).then(
 
 /* ---------- analytics ---------- */
 function track(name,props){try{if(window.plausible)window.plausible(name,{props:props||{}});if(window.gtag)window.gtag('event',name,props||{})}catch(e){}}
-(function(){const a=CONFIG.analytics||{};
+(function(){const a=CONFIG.analytics||{};if(!a.plausibleDomain&&!a.ga4)return;
+  const go=function(){
   if(a.plausibleDomain){window.plausible=window.plausible||function(){(window.plausible.q=window.plausible.q||[]).push(arguments)};const s=document.createElement('script');s.defer=true;s.dataset.domain=a.plausibleDomain;s.src='https://plausible.io/js/script.js';document.head.appendChild(s)}
   if(a.ga4){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',a.ga4);const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(a.ga4);document.head.appendChild(s)}
+  };(window.FL_consent||(f=>f()))(go);
 })();
 
 /* ---------- payment schedule, multi-unit terms ---------- */

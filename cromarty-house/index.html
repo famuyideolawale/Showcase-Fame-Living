@@ -23,6 +23,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../assets/common.css">
+<script src="../assets/common.js"></script>
 <style>
 /* Layout: harbour-navy hero with the live key plan as navigator; homes grid; 3D building band; investor, location and enquiry bands */
 :root{
@@ -612,6 +614,7 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
       <div><p class="eyebrow">The homes</p><h2>Choose your flat</h2></div>
       <p>Seven flats per floor on floors 1 to 4. Open any flat for its floor plan, the architect's drawing, a 3D model of the whole floor and a walk-through.</p>
     </div>
+    <div class="fl-sum" id="fl-sum" aria-label="Flats by type"></div>
     <div class="filters" role="group" aria-label="Filter flats">
       <div class="fgroup"><span class="lbl" id="lb-beds">Bedrooms</span>
         <div class="seg" data-filter="beds" aria-labelledby="lb-beds">
@@ -848,7 +851,7 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
         <li><span>Dyce station, for the airport</span><span>5.66 mi</span></li>
       </ul>
     </div>
-    <div class="map" aria-label="Schematic map of the quayside">
+    <div class="map" data-map="{&quot;name&quot;: &quot;Cromarty House&quot;, &quot;at&quot;: [57.146763, -2.08842], &quot;poi&quot;: [{&quot;name&quot;: &quot;Aberdeen railway station&quot;, &quot;at&quot;: [57.143741, -2.098627]}, {&quot;name&quot;: &quot;Union Square&quot;, &quot;at&quot;: [57.143163, -2.096424]}, {&quot;name&quot;: &quot;Aberdeen bus station&quot;, &quot;at&quot;: [57.14438, -2.095598]}, {&quot;name&quot;: &quot;Castlegate&quot;, &quot;at&quot;: [57.147922, -2.093711]}, {&quot;name&quot;: &quot;Marischal College&quot;, &quot;at&quot;: [57.149528, -2.096843]}]}" aria-label="Schematic map of the quayside">
       <svg viewBox="0 0 560 360" role="img" aria-label="Schematic: Cromarty House on Regent Quay beside the harbour, with the rail station to the south-west">
         <rect width="560" height="360" fill="var(--paper)"/>
         <path d="M0 250 C120 230 220 250 330 238 S500 220 560 228 L560 360 L0 360Z" fill="var(--water)" opacity=".85"/>
@@ -1305,6 +1308,8 @@ function openUnit(n){
   if(bv)bv.paused=true;
   if(!dlg.open)dlg.showModal();
 }
+/* shared features (assets/common.js): links to one home, printable sheet, summary, structured data */
+window.FL_PAGE={word:'Flat',project:'Cromarty House',open:n=>openUnit(n),cur:()=>current,has:n=>!!byN[n],plan:n=>planSVG(mkSVG(),{pos:byN[n].pos,labels:true}).outerHTML,units:()=>units,ld:()=>({'@context':'https://schema.org','@type':'ApartmentComplex',name:'Cromarty House',url:location.origin+location.pathname,image:new URL('og-image.jpg',location.href).href,address:{'@type':'PostalAddress',streetAddress:'67–72 Regent Quay',addressLocality:'Aberdeen',postalCode:'AB11 5AR',addressCountry:'GB'},geo:{'@type':'GeoCoordinates',latitude:57.146763,longitude:-2.08842},numberOfAccommodationUnits:units.length,numberOfAvailableAccommodationUnits:units.filter(u=>u.status==='Available').length,provider:{'@type':'Organization',name:'Fame Living Ltd',url:'https://fameliving.co.uk/',email:'info@fameliving.co.uk',telephone:'+44 1224 600160'},...(units.some(u=>u.price)?{offers:{'@type':'AggregateOffer',priceCurrency:'GBP',lowPrice:Math.min(...units.filter(u=>u.price).map(u=>u.price)),highPrice:Math.max(...units.filter(u=>u.price).map(u=>u.price)),offerCount:units.filter(u=>u.status==='Available').length}}:{})})};
 function syncFavBtn(){document.getElementById('d-fav').textContent=favs.has(current)?'Saved ♥ · remove':'Save to favourites'}
 function setTab(t){
   if(maxHost&&maxHost!==bview)setMax(maxHost,false);
@@ -1414,9 +1419,11 @@ fetch('https://open.er-api.com/v6/latest/GBP').then(r=>r.ok?r.json():null).then(
 
 /* ---------- analytics ---------- */
 function track(name,props){try{if(window.plausible)window.plausible(name,{props:props||{}});if(window.gtag)window.gtag('event',name,props||{})}catch(e){}}
-(function(){const a=CONFIG.analytics||{};
+(function(){const a=CONFIG.analytics||{};if(!a.plausibleDomain&&!a.ga4)return;
+  const go=function(){
   if(a.plausibleDomain){window.plausible=window.plausible||function(){(window.plausible.q=window.plausible.q||[]).push(arguments)};const s=document.createElement('script');s.defer=true;s.dataset.domain=a.plausibleDomain;s.src='https://plausible.io/js/script.js';document.head.appendChild(s)}
   if(a.ga4){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',a.ga4);const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(a.ga4);document.head.appendChild(s)}
+  };(window.FL_consent||(f=>f()))(go);
 })();
 
 /* ---------- payment schedule, multi-unit terms ---------- */

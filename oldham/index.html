@@ -23,6 +23,8 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="../assets/common.css">
+<script src="../assets/common.js"></script>
 <style>
 /* Layout: harbour-navy hero with the live key plan as navigator; homes grid; 3D building band; investor, location and enquiry bands */
 :root{
@@ -872,7 +874,7 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
       </ul>
       <p class="note">Directions are approximate. Check walking times with a map.</p>
     </div>
-    <div class="map" aria-label="Schematic map of the area">
+    <div class="map" data-map="{&quot;name&quot;: &quot;Oldham&quot;, &quot;at&quot;: [53.541554, -2.110583], &quot;poi&quot;: [{&quot;name&quot;: &quot;Oldham Central tram stop&quot;, &quot;at&quot;: [53.540354, -2.112163]}, {&quot;name&quot;: &quot;Oldham Mumps tram stop&quot;, &quot;at&quot;: [53.542432, -2.103439]}, {&quot;name&quot;: &quot;Spindles shopping centre&quot;, &quot;at&quot;: [53.54137, -2.113645]}, {&quot;name&quot;: &quot;Oldham Library&quot;, &quot;at&quot;: [53.540101, -2.108916]}, {&quot;name&quot;: &quot;Gallery Oldham&quot;, &quot;at&quot;: [53.540216, -2.109227]}, {&quot;name&quot;: &quot;Tommyfield Market&quot;, &quot;at&quot;: [53.543338, -2.113926]}]}" aria-label="Schematic map of the area">
       <svg viewBox="0 0 560 360" role="img" aria-label="Schematic: Greaves Street off Union Street in Oldham town centre, with the Metrolink along Union Street and Manchester to the south-west">
         <rect width="560" height="360" fill="var(--paper)"/>
         <path d="M20 230 C150 215 300 205 540 175" stroke="var(--line)" stroke-width="14" fill="none"/>
@@ -918,6 +920,9 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
         <div class="field"><label for="e-phone">Phone</label><input id="e-phone" type="tel" autocomplete="tel"></div>
         <div class="field"><label for="e-type">I am</label>
           <select id="e-type"><option>Investing in the building</option><option>An HMO operator or letting agent</option><option>Looking to rent a room</option><option>An adviser or broker</option></select></div>
+        <div class="field rent-only" hidden><label for="e-move">Move-in date</label><input id="e-move" type="date"></div>
+        <div class="field rent-only" hidden><label for="e-pets">Pets</label><select id="e-pets"><option>No pets</option><option>I have a pet</option></select></div>
+        <div class="field rent-only" hidden><label for="e-pref">Contact me by</label><select id="e-pref"><option>Email</option><option>Phone</option><option>WhatsApp</option></select></div>
         <div class="field full"><label for="e-msg">Message</label><textarea id="e-msg" rows="3" placeholder="Budget, timescale, questions about the building"></textarea></div>
         <div class="field full"><button class="btn" type="submit">Register my interest</button></div>
         <div class="sent" id="sent" hidden></div>
@@ -1288,6 +1293,8 @@ function openUnit(n){
   if(bv)bv.paused=true;
   if(!dlg.open)dlg.showModal();
 }
+/* shared features (assets/common.js): links to one home, printable sheet, summary, structured data */
+window.FL_PAGE={word:'Room',project:'Oldham',open:n=>openUnit(n),cur:()=>current,has:n=>!!byN[n],plan:n=>planSVG(mkSVG(),{pos:n,labels:true}).outerHTML,ld:()=>({'@context':'https://schema.org','@type':'House',name:'Oldham',url:location.origin+location.pathname,image:new URL('og-image.jpg',location.href).href,address:{'@type':'PostalAddress',streetAddress:'5 Greaves Street',addressLocality:'Oldham',postalCode:'OL1 1QN',addressCountry:'GB'},geo:{'@type':'GeoCoordinates',latitude:53.541554,longitude:-2.110583},numberOfRooms:units.length,provider:{'@type':'Organization',name:'Fame Living Ltd',url:'https://fameliving.co.uk/',email:'info@fameliving.co.uk',telephone:'+44 1224 600160'},...(units.some(u=>u.price)?{offers:{'@type':'AggregateOffer',priceCurrency:'GBP',lowPrice:Math.min(...units.filter(u=>u.price).map(u=>u.price)),highPrice:Math.max(...units.filter(u=>u.price).map(u=>u.price)),offerCount:units.filter(u=>u.status==='Available').length}}:{})})};
 function syncFavBtn(){document.getElementById('d-fav').textContent=favs.has(current)?'Saved ♥ · remove':'Save to favourites'}
 function setTab(t){
   if(maxHost&&maxHost!==bview)setMax(maxHost,false);
@@ -1377,14 +1384,21 @@ document.getElementById('enqForm').addEventListener('submit',async e=>{e.prevent
   if(!n.value.trim()||!/^\S+@\S+\.\S+$/.test(m.value)){out.hidden=false;out.textContent='Add your name and a valid email address so the sales team can reply.';(n.value.trim()?m:n).focus();return}
   const shortlist=[...favs].sort((a,b)=>a-b).map(x=>'Room '+x).join(', ');
   const data={name:n.value.trim(),email:m.value.trim(),phone:document.getElementById('e-phone').value.trim(),type:document.getElementById('e-type').value,message:document.getElementById('e-msg').value.trim(),shortlist,currency:cur,source:'Register interest'};
+  if(isRenter()){data.moveIn=document.getElementById('e-move').value;data.pets=document.getElementById('e-pets').value;data.contactBy=document.getElementById('e-pref').value}
   const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
   const ok=await sendLead(data);btn.disabled=false;track('enquiry',{type:data.type,rooms:favs.size});
   const first=esc(data.name.split(' ')[0]);out.hidden=false;
   if(ok){out.textContent=`Thanks, ${data.name.split(' ')[0]}. Fame Living's sales team has your details and will be in touch.`;e.target.reset()}
-  else if(CONFIG.email){const body=`Name: ${data.name}\nEmail: ${data.email}\nPhone: ${data.phone}\nI am: ${data.type}\nRooms looked at: ${shortlist||'none'}\n\n${data.message}`;
+  else if(CONFIG.email){const body=`Name: ${data.name}\nEmail: ${data.email}\nPhone: ${data.phone}\nI am: ${data.type}\nRooms looked at: ${shortlist||'none'}`+(data.moveIn!==undefined?`\nMove-in date: ${data.moveIn||'not given'}\nPets: ${data.pets}\nContact me by: ${data.contactBy}`:'')+`\n\n${data.message}`;
     out.innerHTML=`Thanks, ${first}. <a href="mailto:${esc(CONFIG.email)}?subject=${encodeURIComponent('Oldham HMO enquiry')}&body=${encodeURIComponent(body)}" style="color:inherit;font-weight:700">Send your enquiry by email</a> to finish.`}
   else out.textContent=`Thanks, ${data.name.split(' ')[0]}. Your interest is recorded on this preview.`;
 });
+
+/* renters see move-in date, pets and contact preference */
+const eType=document.getElementById('e-type');
+function isRenter(){return /rent a room/i.test(eType.value)}
+function syncRenter(){document.querySelectorAll('.rent-only').forEach(f=>f.hidden=!isRenter())}
+eType.addEventListener('change',syncRenter);document.getElementById('enqForm').addEventListener('reset',()=>setTimeout(syncRenter));
 
 /* ---------- mobile menu ---------- */
 (function(){const btn=document.getElementById('menu-btn'),nav=document.getElementById('nav');
@@ -1403,9 +1417,11 @@ fetch('https://open.er-api.com/v6/latest/GBP').then(r=>r.ok?r.json():null).then(
 
 /* ---------- analytics ---------- */
 function track(name,props){try{if(window.plausible)window.plausible(name,{props:props||{}});if(window.gtag)window.gtag('event',name,props||{})}catch(e){}}
-(function(){const a=CONFIG.analytics||{};
+(function(){const a=CONFIG.analytics||{};if(!a.plausibleDomain&&!a.ga4)return;
+  const go=function(){
   if(a.plausibleDomain){window.plausible=window.plausible||function(){(window.plausible.q=window.plausible.q||[]).push(arguments)};const s=document.createElement('script');s.defer=true;s.dataset.domain=a.plausibleDomain;s.src='https://plausible.io/js/script.js';document.head.appendChild(s)}
   if(a.ga4){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',a.ga4);const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(a.ga4);document.head.appendChild(s)}
+  };(window.FL_consent||(f=>f()))(go);
 })();
 
 /* ---------- licence notes, rent by room ---------- */
