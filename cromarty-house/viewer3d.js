@@ -1,6 +1,7 @@
 /* Cromarty House 3D viewer.
    Geometry comes from window.CH_MODEL, extracted from the architect's drawings
-   (warrant first-floor plan Dec 2024 for the flats; planning drawings 221402/DPP for ground and basement).
+   (LAS26001 Rev A warrant plans and elevations, Nov 2026, for the flats, roof and garden; planning drawings 221402/DPP for ground and basement;
+   materials, roof windows, lanes and neighbours follow the Nov 2026 renders).
    Units: metres. Plan x to the right, plan z down the drawing (Regent Quay / harbour is at -z). */
 (function () {
   const M = window.CH_MODEL;
@@ -13,7 +14,7 @@
   const EAVE = 4 * H + .25, TOPY = 4 * H + 3.35, APEX = 4 * H + 4.35;
 
   /* ---------------- geometry helpers ---------------- */
-  function Boxes() { this.p = []; this.n = []; this.i = []; this.v = 0; }
+  function Boxes(cls) { this.p = []; this.n = []; this.i = []; this.u = []; this.v = 0; if (cls) { this.cls = cls; this.ig = [[], [], []]; } }
   Boxes.prototype.add = function (x0, y0, z0, x1, y1, z1) {
     if (x1 < x0) [x0, x1] = [x1, x0]; if (y1 < y0) [y0, y1] = [y1, y0]; if (z1 < z0) [z0, z1] = [z1, z0];
     if (x1 - x0 < 1e-4 || y1 - y0 < 1e-4 || z1 - z0 < 1e-4) return;
@@ -27,8 +28,8 @@
       [[0, 0, -1], [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]]
     ];
     for (const [nn, q] of F) {
-      for (const c of q) { this.p.push(c[0], c[1], c[2]); this.n.push(nn[0], nn[1], nn[2]); }
-      const v = this.v; this.i.push(v, v + 1, v + 2, v, v + 2, v + 3); this.v += 4;
+      for (const c of q) { this.p.push(c[0], c[1], c[2]); this.n.push(nn[0], nn[1], nn[2]); this.u.push(nn[0] ? c[2] + CZ : c[0] + CX, nn[1] ? c[2] + CZ : c[1]); }
+      const v = this.v, ix = this.cls ? this.ig[this.cls(nn, q)] : this.i; ix.push(v, v + 1, v + 2, v, v + 2, v + 3); this.v += 4;
     }
   };
   Boxes.prototype.rect = function (r, y0, y1) { this.add(r[0], y0, r[1], r[2], y1, r[3]); };
@@ -37,7 +38,10 @@
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
-    g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    let idx = this.i;
+    if (this.cls) { idx = []; this.ig.forEach((a, k) => { if (a.length) g.addGroup(idx.length, a.length, k); idx = idx.concat(a); }); if (!Array.isArray(mat)) g.clearGroups(); }
+    g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
     const m = new THREE.Mesh(g, mat); m.castShadow = false; m.receiveShadow = false; return m;
   };
   // subtract hole rects from a list of rects
@@ -58,11 +62,28 @@
     return out;
   }
 
+  /* ---------------- facade: which face of an outside wall is street front, rear/side brick or inside ---------------- */
+  function inOutline(x, z) {
+    const P = M.outline; if (!P) return false; let c = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j];
+      if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; }
+    return c;
+  }
+  const FRONT_Z = 5.25;   // the Regent Quay front (main front at z 5.1, the gable wing at z 0.35)
+  function extClass(nn, q) {   // 0 brick with granite bands (rear and sides), 1 granite ashlar (Regent Quay front), 2 inside
+    if (nn[1]) return 2;
+    if (nn[2] < 0 && (q[0][2] + CZ) < FRONT_Z + .8) return 1;
+    const x = (q[0][0] + q[2][0]) / 2 + CX + nn[0] * .06, z = (q[0][2] + q[2][2]) / 2 + CZ + nn[2] * .06;
+    if (inOutline(x, z)) return 2;
+    return nn[2] < 0 || (nn[0] && z < FRONT_Z) ? 1 : 0;
+  }
+
   /* ---------------- materials ---------------- */
   const std = (c, o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .88, metalness: 0 }, o || {})); m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); return m; };
   function makeMats() {
     return {
-      ext: std('#cdb59c'), winframe: std('#7b3a2a', { roughness: .5 }), slate: std('#4d5359', { roughness: .8, side: THREE.DoubleSide }), lead: std('#6d7378', { roughness: .6 }), ward: std('#ece8e1', { roughness: .6 }), core: std('#e9e5de'), sep: std('#efebe4'), part: std('#f6f3ee'), slab: std('#a29d95'),
+      ext: std('#ffffff', { map: graniteTex() }), brick: std('#ffffff', { map: brickTex() }), plaster: std('#e6e1d9'), sill: std('#dcd2c3'),
+      pipe: std('#6d757c', { roughness: .5, metalness: .3 }), flue: std('#c9cfd3', { roughness: .25, metalness: .8 }), winframe: std('#7b3a2a', { roughness: .5 }), slate: std('#4d5359', { roughness: .8, side: THREE.DoubleSide }), lead: std('#6d7378', { roughness: .6 }), ward: std('#ece8e1', { roughness: .6 }), core: std('#e9e5de'), sep: std('#efebe4'), part: std('#f6f3ee'), slab: std('#a29d95'),
       wood: std('#d3bf9f', { roughness: .7 }), woodMuted: std('#d8d3cb'), tile: std('#d3dadd', { roughness: .5 }),
       carpet: std('#5d6873'), stone: std('#d4cec4'), lintel: std('#f3f0ea'),
       glass: std('#a9cbe0', { transparent: true, opacity: .26, roughness: .05, metalness: .1, depthWrite: false }),
@@ -83,6 +104,45 @@
   function canvasTex(w, h, draw) {
     const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t;
+  }
+  function rep(t, w, h) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / w, 1 / h); return t; }
+  // pink-buff granite ashlar of the Regent Quay front (renders, Nov 2026): 0.6 m blocks in 0.3 m courses
+  function graniteTex() {
+    return rep(canvasTex(512, 256, (g, w, h) => {
+      g.fillStyle = '#cfb6a1'; g.fillRect(0, 0, w, h);
+      let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let r = 0; r < 4; r++) for (let k = -1; k < 5; k++) { const x = k * 128 + (r % 2) * 64, y = r * 64, v = rnd() * 18 - 9;
+        g.fillStyle = `rgb(${207 + v},${183 + v},${162 + v})`; g.fillRect(x + 2, y + 2, 124, 60); }
+      for (let i = 0; i < 9000; i++) { const v = rnd(); g.fillStyle = v < .5 ? 'rgba(120,96,84,.18)' : 'rgba(255,245,235,.2)'; g.fillRect(rnd() * w, rnd() * h, 1.5, 1.5); }
+      g.fillStyle = '#b9a18d'; for (let r = 0; r <= 4; r++) g.fillRect(0, r * 64 - 1, w, 2.5);
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 5; k++) g.fillRect(k * 128 + (r % 2) * 64 - 1, r * 64, 2.5, 64);
+    }), 2.4, 1.2);
+  }
+  // buff brick of the rear and sides with a grey granite band at each floor (rear photo-render, Nov 2026)
+  function brickTex() {
+    return rep(canvasTex(512, 1024, (g, w, h) => {
+      const py = h / H, cy = y => h - y * py;      // y in metres above the floor
+      g.fillStyle = '#cdc1ab'; g.fillRect(0, 0, w, h);
+      let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      const course = .075, bw = .225 * w / 2;
+      for (let c = 0; c * course < H; c++) { const y0 = c * course, off = (c % 2) * bw / 2;
+        for (let x = -bw; x < w + bw; x += bw) { const v = rnd() * 22 - 11, t = rnd() * 8;
+          g.fillStyle = `rgb(${183 + v + t},${168 + v},${142 + v - t})`; g.fillRect(x + off + 2, cy(y0 + course) + 2, bw - 3, course * py - 3); } }
+      const b0 = 2.98, b1 = 3.22;                  // granite band just below the next floor
+      g.fillStyle = '#8f8e8a'; g.fillRect(0, cy(b1), w, (b1 - b0) * py);
+      for (let i = 0; i < 2500; i++) { g.fillStyle = rnd() < .5 ? 'rgba(60,60,60,.25)' : 'rgba(220,220,215,.25)'; g.fillRect(rnd() * w, cy(b1) + rnd() * (b1 - b0) * py, 1.5, 1.5); }
+      g.fillStyle = '#7d7c78'; for (let x = 0; x < w; x += w / 3) g.fillRect(x, cy(b1), 2, (b1 - b0) * py);
+    }), 2.0, H);
+  }
+  // neighbouring granite buildings: grey ashlar with a window per bay
+  function neighbourTex() {
+    return rep(canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#8e9093'; g.fillRect(0, 0, w, h);
+      let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let r = 0; r < 8; r++) for (let k = -1; k < 4; k++) { const v = rnd() * 24 - 12; g.fillStyle = `rgb(${142 + v},${144 + v},${148 + v})`; g.fillRect(k * 80 + (r % 2) * 40 + 1, r * 32 + 1, 78, 30); }
+      g.fillStyle = '#2c3640'; g.fillRect(96, 60, 64, 120); g.fillStyle = '#5a6a78'; g.fillRect(100, 64, 56, 54); g.fillRect(100, 122, 56, 54);
+      g.fillStyle = '#c9c6c0'; g.fillRect(90, 180, 76, 8);
+    }), 3.0, 3.2);
   }
   function signTex(lines, bg, fg) {
     return canvasTex(512, 160, (g, w, h) => {
@@ -146,7 +206,7 @@
       best = Math.min(best, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)); }
     return best;
   }
-  const MIN = .4;   // mansard inset: the LAS elevations show a near-upright slate face
+  const MIN = .75;  // mansard inset: steep slate face (LAS elevations, rear render)
   function slopeTop(x, z) { return EAVE + (TOPY - EAVE) * Math.min(1, Math.max(0, edgeDist(x, z) - .05) / MIN) - .04; }
   function capRect(b, r, y0, y1) {          // split a rect into short pieces, each no higher than the roof above it
     if (!M.outline) { b.rect(r, y0, y1); return; }
@@ -169,8 +229,8 @@
     const grp = new THREE.Group(); grp.userData.level = L;
     const y = L * H, key = levelKey(L);
     const top = L === 4 ? 4 * H + H : y + H;          // external walls run to the slab above
-    const B = {}; const b0 = k => (B[k] = B[k] || new Boxes());
-    const b = L === 4 ? k => { const bx = b0(k); return { rect: (r, y0, y1) => capRect(bx, r, y0, y1), add: bx.add.bind(bx) }; } : b0;
+    const B = {}; const b0 = k => (B[k] = B[k] || new Boxes(k === 'ext' && opt.facade !== false ? extClass : null));
+    const b = L === 4 && !opt.tour ? k => { const bx = b0(k); return { rect: (r, y0, y1) => capRect(bx, r, y0, y1), add: bx.add.bind(bx) }; } : b0;
     const D = key === 'typ' ? LV(L) : M[key];
     // slab with holes for stairs and lift
     let holes = [M.lift.shaft];
@@ -189,6 +249,21 @@
       const sill = L === -1 ? 1.9 : .85, head = L === -1 ? 2.6 : 2.45;
       b('ext').rect(r, y, y + sill); b('ext').rect(r, y + head, top);
       const along = (r[2] - r[0]) > (r[3] - r[1]);
+      if (L >= 0) {   // stone sill and, on the Regent Quay ground floor, an arched head (front render)
+        const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2;
+        const outLo = along ? !inOutline(cx, r[1] - .12) : !inOutline(r[0] - .12, cz);
+        const o = along ? (outLo ? r[1] : r[3]) : (outLo ? r[0] : r[2]);
+        const s0 = outLo ? o - .07 : o - .05, s1 = outLo ? o + .05 : o + .07;
+        b('sill').rect(along ? [r[0] - .07, s0, r[2] + .07, s1] : [s0, r[1] - .07, s1, r[3] + .07], y + sill - .07, y + sill);
+        if (L === 0 && along && outLo && cz < FRONT_Z + .5) {
+          const wdt = r[2] - r[0], rr = wdt / 2, sh = new THREE.Shape();
+          sh.moveTo(-rr, 0); sh.lineTo(-rr, rr); sh.lineTo(rr, rr); sh.lineTo(rr, 0); sh.absarc(0, 0, rr, 0, Math.PI, false);
+          const sp = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: r[3] - r[1], bevelEnabled: false }), mats.ext);
+          sp.position.set(cx - CX, y + head - rr, r[1] - CZ); grp.add(sp);
+          const ar = new THREE.Mesh(new THREE.RingGeometry(rr - .06, rr, 20, 1, 0, Math.PI), mats.winframe);
+          ar.position.set(cx - CX, y + head - rr, cz - CZ - .03); ar.material.side = THREE.DoubleSide; grp.add(ar);
+        }
+      }
       const g = along ? [r[0], (r[1] + r[3]) / 2 - .012, r[2], (r[1] + r[3]) / 2 + .012] : [(r[0] + r[2]) / 2 - .012, r[1], (r[0] + r[2]) / 2 + .012, r[3]];
       b('glass').rect(g, y + sill, y + head);
       b('winframe').rect(along ? [r[0], g[1] - .02, r[2], g[3] + .02] : [g[0] - .02, r[1], g[2] + .02, r[3]], y + sill, y + sill + .05);
@@ -214,7 +289,7 @@
       if (key === 'typ') buildFlatsDetail(L, y, b, mats, grp, opt);
       if (key === 'ground') groundDetail(y, b);
     }
-    for (const k in B) { const m = B[k].mesh(mats[k]); if (m) { m.userData.kind = k; grp.add(m); } }
+    for (const k in B) { const m = B[k].mesh(k === 'ext' && B[k].cls ? [mats.brick, mats.ext, mats.plaster] : mats[k]); if (m) { m.userData.kind = k; grp.add(m); } }
     // signage
     if (key === 'ground') {
       D.entrances.forEach(e => {
@@ -421,7 +496,7 @@
       { x: 12.64, z: 37.65, h: 1.4, k: 'holly' }, { x: 18.68, z: 25.58, h: 1.4, k: 'holly' }],
     park: [25.16, 24.1, 32.4, 38.76], aisleX: 29.81,
     bays: [{ z0: 35.31, z1: 37.03, t: 'ev' }, { z0: 33.93, z1: 35.31, t: 'hatch' }, { z0: 31.51, z1: 33.93, t: 'dis' }, { z0: 30.31, z1: 31.51, t: 'hatch' }, { z0: 28.07, z1: 30.31, t: 'dis' }, { z0: 25.82, z1: 28.07, t: 'dis' }],
-    cycle: [18.3, 20.9, 20.0, 24.6], bins: [10.3, 20.3, 16.6, 24.8],
+    cycle: [19.77, 20.46, 21.87, 24.39], bins: [11.67, 20.03, 18.11, 24.6],   // measured off LAS26001-14 (5000 mm bays for scale)
     neighbour: [0.85, 39.3, 24.12, 42.5]
   };
   window.CH_SITE = SITE;
@@ -473,12 +548,25 @@
     canopy.rotation.x = Math.PI / 2; canopy.rotation.z = Math.PI / 2; canopy.scale.set(.8, 1, .45);
     canopy.position.set((C[0] + C[2]) / 2 - CX, G + 1.95, (C[1] + C[3]) / 2 - CZ); g.add(canopy);
     const binCols = ['#5b6066', '#5b6066', '#2f63b5', '#e06a1b'];
-    [[20.3, 21.15], [23.95, 24.8]].forEach(([z0, z1]) => {
-      binCols.forEach((c, i) => { const x0 = 10.35 + i * 1.5, bb = new Boxes(); bb.add(x0, G + .15, z0, x0 + 1.32, G + 1.32, z1); bb.add(x0 - .02, G + 1.32, z0 - .03, x0 + 1.34, G + 1.4, z1 + .03); g.add(bb.mesh(std(c, { roughness: .6 }))); });
-      const fw = new Boxes(); fw.add(16.4, G, z0 + .15, 16.9, G + .95, z1 - .15); g.add(fw.mesh(std('#4f5459')));
+    [[20.03, 21.0], [23.64, 24.6]].forEach(([z0, z1]) => {
+      binCols.forEach((c, i) => { const x0 = 11.67 + i * 1.47, bb = new Boxes(); bb.add(x0, G + .15, z0, x0 + 1.3, G + 1.32, z1); bb.add(x0 - .02, G + 1.32, z0 - .03, x0 + 1.32, G + 1.4, z1 + .03); g.add(bb.mesh(std(c, { roughness: .6 }))); });
+      const fw = new Boxes(); fw.add(17.63, G, z0 + .2, 18.11, G + .95, z1 - .2); g.add(fw.mesh(std('#4f5459')));
     });
     // neighbouring building beyond the north boundary (context only)
     const nb = new Boxes(); nb.rect([SITE.neighbour[0], SITE.neighbour[1], SITE.neighbour[2], SITE.neighbour[1] + .25], G, G + 1.8); g.add(nb.mesh(std('#b7b2aa')));   // north boundary wall
+    // Sugarhouse Lane (west) and Water Lane (east) with double yellow lines, as in the renders, and the granite neighbours
+    const ln = new Boxes(), yl = new Boxes();
+    [[-5.6, -1.1], [34.4, 38.6]].forEach(([x0, x1]) => { ln.add(x0, G - .04, -4, x1, G + .005, 47); [x0 + .15, x0 + .3, x1 - .3, x1 - .15].forEach(x => yl.add(x - .05, G + .006, -4, x + .05, G + .012, 47)); });
+    [-4.3, -4.45].forEach(z => yl.add(-25, G - .015, z - .05, 60, G - .01, z + .05));
+    g.add(ln.mesh(mats.road)); g.add(yl.mesh(std('#e2b52a', { roughness: .6 })));
+    // each neighbour is its own group so the viewer can hide one that stands between the camera and the building
+    const nt = std('#ffffff', { map: neighbourTex() }); g.userData.neighbours = [];
+    [[-22, -3.5, -7, 22, 18.5], [-22, 22, -7, 46, 12], [40, -3.5, 56, 17, 13], [41, 19, 56, 46, 8.5], [0.4, 27.8, 11.0, 39.2, 6.5]].forEach(([x0, z0, x1, z1, h]) => {
+      const nw = new Boxes(), nr = new Boxes(), ng = new THREE.Group();
+      nw.add(x0, G, z0, x1, G + h, z1); nr.add(x0 + .2, G + h, z0 + .2, x1 - .2, G + h + .25, z1 - .2);
+      ng.add(nw.mesh(nt)); ng.add(nr.mesh(mats.slate)); ng.userData.box = new THREE.Box3(new THREE.Vector3(x0 - CX - .5, G, z0 - CZ - .5), new THREE.Vector3(x1 - CX + .5, G + h + .5, z1 - CZ + .5));
+      g.add(ng); g.userData.neighbours.push(ng); });
+    const wall = new Boxes(); wall.add(39.4, G, 17, 40, G + 2.4, 46); g.add(wall.mesh(nt));
     // bollards along the quay edge
     const bl = new Boxes(); for (let x = -22; x < 60; x += 3.2) bl.add(x, G, -16.6, x + .25, G + .5, -16.35);
     g.add(bl.mesh(mats.frame));
@@ -522,7 +610,7 @@
         byE[e].push(Math.abs(nrm[e][1]) > .5 ? [w[0] - .1, w[2] + .1] : [w[1] - .1, w[3] + .1]); });
       for (let i = 0; i < n; i++) {
         const a = P[i], b = P[(i + 1) % n], along = Math.abs(a[1] - b[1]) < 1e-6, nn = along ? nrm[i][1] : nrm[i][0];
-        const pl = (along ? a[1] : a[0]) + nn * (d[i] + .1), lo = Math.min(along ? a[0] : a[1], along ? b[0] : b[1]) - .6, hi = Math.max(along ? a[0] : a[1], along ? b[0] : b[1]) + .6;
+        const pl = (along ? a[1] : a[0]) + nn * (Math.min(d[i], .3) + .1), lo = Math.min(along ? a[0] : a[1], along ? b[0] : b[1]) - .6, hi = Math.max(along ? a[0] : a[1], along ? b[0] : b[1]) + .6;
         const rr = (u0, u1, t0, t1) => along ? [u0, pl + t0, u1, pl + t1] : [pl + t0, u0, pl + t1, u1];
         let cur = lo; byE[i].sort((p, q) => p[0] - q[0]).forEach(([s0, s1]) => {
           wl.rect(rr(cur, s0, -.06, .06), EAVE - .3, TOPY); wl.rect(rr(s0, s1, -.06, .06), EAVE - .3, y0); wl.rect(rr(s0, s1, -.06, .06), y1, TOPY);
@@ -539,8 +627,8 @@
       const cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2, e = edgeOf(cx, cz); if (e <= 0) return;
       const [nx, nz] = nrm[e], along = Math.abs(nz) > .5, half = (along ? w[2] - w[0] : w[3] - w[1]) / 2 + .1;
       const a = P[e], face = along ? a[1] : a[0];               // wall line
-      const rear = along && Math.abs(face - zMax) < .6 || (along && nz < 0 && face > 19);
       const y0 = EAVE + .25, y1 = EAVE + 2.15;
+      if (!(along && nz > 0 && face < FRONT_Z + .5)) { rl.push({ cx: along ? cx : face, cz: along ? face : cz, nx, nz, half }); return; }   // not the street front: flush window in the slope
       const f0 = face - (along ? nz : nx) * .06, f1 = face + (along ? nz : nx) * (IN + .12);
       const r = along ? [cx - half - .12, Math.min(f0, f1), cx + half + .12, Math.max(f0, f1)] : [Math.min(f0, f1), cz - half - .12, Math.max(f0, f1), cz + half + .12];
       db.rect(r, y0, y1 + .2);                                              // dormer body (slate cheeks)
@@ -558,14 +646,30 @@
     });
     [[db, mats.slate], [dc, mats.ext], [dg, mats.glass], [df, mats.winframe]].forEach(([b, m]) => { const me = b.mesh(m); if (me) g.add(me); });
     const slope = Math.atan2(TOPY - EAVE, IN);
+    const slopeLen = Math.hypot(TOPY - EAVE, IN);
     rl.forEach(o => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(o.half * 2 - .1, 1.15, .06), mats.glass);
-      const back = .55, y = EAVE + (TOPY - EAVE) * back / IN;
-      m.position.set(o.cx + o.nx * back - CX, y, o.cz + o.nz * back - CZ);
-      m.rotation.order = 'YXZ'; m.rotation.y = Math.atan2(o.nx, o.nz); m.rotation.x = -(Math.PI / 2 - slope);
-      g.add(m);
-      const fr = new THREE.Mesh(new THREE.BoxGeometry(o.half * 2 + .02, 1.27, .05), mats.frame); fr.position.copy(m.position); fr.rotation.copy(m.rotation); fr.position.y -= .01; g.add(fr);
+      const yc = EAVE + 1.3, back = IN * (yc - EAVE) / (TOPY - EAVE), hl = 1.45 * slopeLen / (TOPY - EAVE);
+      const mk = (w, hh, t, out, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, t), mat);
+        const ph = Math.atan2(IN, TOPY - EAVE), nO = new THREE.Vector3(-o.nx * Math.cos(ph), Math.sin(ph), -o.nz * Math.cos(ph));   // outward normal of the slate face
+        m.position.set(o.cx + o.nx * back - CX, yc, o.cz + o.nz * back - CZ).addScaledVector(nO, out);
+        m.lookAt(m.position.clone().add(nO)); g.add(m); };
+      mk(o.half * 2 + .06, hl + .1, .08, .02, mats.frame);
+      mk(o.half * 2 - .1, hl - .06, .02, .07, std('#55687a', { roughness: .15, metalness: .3 }));
     });
+    // guard rail round the flat roof (rear render), downpipes, and the stainless flue on the Water Lane wing
+    const rail = new Boxes(), m = Q.length;
+    for (let i = 0; i < m; i++) { const a = Q[i], b = Q[(i + 1) % m], L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.round(L / 1.6));
+      for (let j = 0; j <= k; j++) { const x = a[0] + (b[0] - a[0]) * j / k, z = a[1] + (b[1] - a[1]) * j / k; rail.add(x - .02, TOPY, z - .02, x + .02, TOPY + 1.0, z + .02); }
+      rail.add(Math.min(a[0], b[0]) - .02, TOPY + .96, Math.min(a[1], b[1]) - .02, Math.max(a[0], b[0]) + .02, TOPY + 1.0, Math.max(a[1], b[1]) + .02); }
+    g.add(rail.mesh(mats.rail));
+    const dp = new Boxes(), T1 = LV(1), byE = P.map(() => []);
+    T1.win.forEach(w => { const e = edgeOf((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); if (e < 0) return; const al = Math.abs(nrm[e][1]) > .5; byE[e].push(al ? [w[0], w[2]] : [w[1], w[3]]); });
+    byE.forEach((ws, e) => { if (ws.length < 3) return; ws.sort((p, q) => p[0] - q[0]);
+      const gaps = ws.slice(1).map((w, i) => [w[0] - ws[i][1], (w[0] + ws[i][1]) / 2]), med = gaps.map(x => x[0]).sort((p, q) => p - q)[gaps.length >> 1];
+      const a = P[e], al = Math.abs(nrm[e][1]) > .5, f = (al ? a[1] : a[0]) - (al ? nrm[e][1] : nrm[e][0]) * .1;
+      gaps.filter(x => x[0] > med * 1.35 + .1).forEach(([, c]) => dp.add(al ? c - .05 : f - .05, -.15, al ? f - .05 : c - .05, al ? c + .05 : f + .05, EAVE, al ? f + .05 : c + .05)); });
+    g.add(dp.mesh(mats.pipe));
+    const fl = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, TOPY + 2.6, 14), mats.flue); fl.position.set(32.15 - CX, (TOPY + 2.6) / 2 - .15, zMax + .22 - CZ); g.add(fl);
     // stone gable over the Sugarhouse Lane wing (front of the wing, edge 0)
     const a0 = P[0], a1 = P[1], gx0 = Math.min(a0[0], a1[0]), gx1 = Math.max(a0[0], a1[0]), gz = a0[1], mid = (gx0 + gx1) / 2;
     const tri = new THREE.Shape([new THREE.Vector2(gx0 - CX, EAVE - .2), new THREE.Vector2(gx1 - CX, EAVE - .2), new THREE.Vector2(mid - CX, APEX)]);
@@ -594,7 +698,7 @@
     sc.background = new THREE.Color(opts.bg || '#dfe6ea');
     this.cam = new THREE.PerspectiveCamera(this.mode === 'tour' ? 76 : 40, W0 / H0, .05, 600);
     const mats = this.mats = makeMats();
-    if (this.mode !== 'building') { mats.ext.color.set('#dcd7cf').convertSRGBToLinear(); }
+    if (this.mode !== 'building') { mats.ext.map = null; mats.ext.color.set('#dcd7cf').convertSRGBToLinear(); mats.brick = mats.plaster = mats.ext; }
     sc.add(this.hemi = new THREE.HemisphereLight(0xf6f2ea, 0x6d655a, this.mode === 'tour' ? .72 : .85));
     const sun = this.sun = new THREE.DirectionalLight(0xfff4e2, .62); sun.position.set(-30, 60, -40); sc.add(sun); sc.add(sun.target);
     const fill = this.fill = new THREE.DirectionalLight(0xdfe8f0, .25); fill.position.set(30, 25, 40); sc.add(fill);
@@ -714,7 +818,7 @@
   };
   Viewer.prototype.initFloor = function () {
     const sc = this.scene, mats = this.mats, o = this.opts, L = o.level || 1, host = this.host;
-    const lv = buildLevel(L, mats, { focusFlat: this.mode === 'floor' ? o.pos : 0 });
+    const lv = buildLevel(L, mats, { focusFlat: this.mode === 'floor' ? o.pos : 0, tour: this.mode === 'tour' });
     sc.add(lv); this.levels[L] = lv;
     // the storey below as a solid base so the slab reads from outside
     const st = buildStairs(mats, L); sc.add(st);
@@ -929,6 +1033,10 @@
       if (this.idle > 220 && !this.opts.still && this.spin) this.theta += .0016;
       const fit = Math.max(1, Math.min(1.9, 1.3 / (cam.aspect || 1))), R = this.rad * fit;   // pull back on tall, narrow screens so the whole building fits
       cam.position.set(this.target.x + R * Math.sin(this.phi) * Math.sin(this.theta), this.target.y + R * Math.cos(this.phi), this.target.z + R * Math.sin(this.phi) * Math.cos(this.theta));
+      const nbs = this.site && this.site.userData.neighbours;
+      if (nbs) { const ray = this._ray || (this._ray = new THREE.Ray()), d = this.target.clone().sub(cam.position), len = d.length(), hit = new THREE.Vector3();
+        ray.set(cam.position, d.normalize());
+        nbs.forEach(n => { const b = n.userData.box; n.visible = !(b.containsPoint(cam.position) || (ray.intersectBox(b, hit) && hit.distanceTo(cam.position) < len)); }); }
       cam.lookAt(this.target);
     }
     this.renderer.render(this.scene, cam);
