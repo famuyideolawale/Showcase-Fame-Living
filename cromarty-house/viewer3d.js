@@ -1036,7 +1036,7 @@
       const nbs = this.site && this.site.userData.neighbours;
       if (nbs) { const ray = this._ray || (this._ray = new THREE.Ray()), d = this.target.clone().sub(cam.position), len = d.length(), hit = new THREE.Vector3();
         ray.set(cam.position, d.normalize());
-        nbs.forEach(n => { const b = n.userData.box; n.visible = !(b.containsPoint(cam.position) || (ray.intersectBox(b, hit) && hit.distanceTo(cam.position) < len)); }); }
+        const showNb = window.CH_SURROUNDINGS !== false; nbs.forEach(n => { const b = n.userData.box; n.visible = showNb && !(b.containsPoint(cam.position) || (ray.intersectBox(b, hit) && hit.distanceTo(cam.position) < len)); }); }
       cam.lookAt(this.target);
     }
     this.renderer.render(this.scene, cam);
