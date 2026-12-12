@@ -116,7 +116,7 @@ nav.links a.nav-all{opacity:.65;padding-right:18px;border-right:1px solid color-
 .kp-svg .fz{cursor:pointer;transition:opacity .15s}
 .kp-svg .fz:hover,.kp-svg .fz:focus-visible{opacity:.78;outline:none}
 .slides-nav{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ba[hidden]{display:none}.in-sets{align-items:center;gap:12px;flex-wrap:wrap}.in-sets .seg{display:inline-flex;gap:4px}.in-sets .seg button{font:inherit;font-size:.78rem;padding:4px 10px;border-radius:999px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer;opacity:.75}.in-sets .seg button[aria-pressed=true]{opacity:1;background:var(--accent,#e8772e);border-color:transparent;color:#fff}
 .shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:4px;aspect-ratio:2/1;object-fit:cover}.ba .shot img{aspect-ratio:4/3}.shot figcaption{font-size:.8rem;color:var(--ondeep-muted);margin-top:6px}
 @media (max-width:600px){.slides-nav .tab{padding:5px 8px;font-size:.78rem}}
 .slides-nav .tab{border:1px solid color-mix(in srgb,var(--ondeep) 25%,transparent);background:transparent;color:var(--ondeep);padding:6px 12px;border-radius:3px;cursor:pointer;font-weight:700;font-size:.85rem}
@@ -617,11 +617,16 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
       </div>
       </div>
       <div class="slide">
-        <div class="ba">
+        <div class="ba" data-set="1F">
+          <figure class="shot"><img src="img/flat-1f-lounge.jpg" alt="Interior design for flat 1F: open-plan lounge with two blue sofas, a rug and coffee table, windows on two walls, a cream kitchen with an island and three stools" loading="lazy"><figcaption>Flat 1F lounge and kitchen</figcaption></figure>
+          <figure class="shot"><img src="img/flat-1f-above.jpg" alt="Flat 1F living room from above: kitchen run along one wall, island with stools, sofas round a rug, five windows" loading="lazy"><figcaption>Flat 1F from above</figcaption></figure>
+        </div>
+        <div class="ba" data-set="1C" hidden>
           <figure class="shot"><img src="img/flat-1c-kitchen.jpg" alt="Interior design for flat 1C: teal kitchen units with oak worktops, a black hob, oven and sink, light oak flooring and a white door" loading="lazy"><figcaption>Flat 1C kitchen</figcaption></figure>
           <figure class="shot"><img src="img/flat-1c-lounge.jpg" alt="Interior design for flat 1C: open-plan lounge with a teal corner sofa, dark wood dining table and the kitchen beyond" loading="lazy"><figcaption>Flat 1C lounge and dining</figcaption></figure>
         </div>
-        <div class="legend" aria-hidden="true"><span>Interior design visuals for flat 1C. Finishes are indicative.</span></div>
+        <div class="legend in-sets"><span class="seg" role="group" aria-label="Choose a flat"><button type="button" data-v="1F" aria-pressed="true">Flat 1F · two-bed</button><button type="button" data-v="1C" aria-pressed="false">Flat 1C · one-bed</button></span><span>Interior design visuals. Finishes are indicative.</span></div>
+      </div>
       </div>
       </div>
       <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
@@ -1620,6 +1625,7 @@ drawElevation();drawKeyPlan();applyFilters();renderChips();drawPfGrid();calc();
   document.querySelectorAll('.v3').forEach(fit);
 })();
 </script>
+<script>document.querySelectorAll('.in-sets .seg').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelectorAll('.ba[data-set]').forEach(d=>d.hidden=d.dataset.set!==b.dataset.v)}));</script>
 
 </body>
 </html>
