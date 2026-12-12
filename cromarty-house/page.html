@@ -109,7 +109,10 @@ nav.links a.nav-all{opacity:.65;padding-right:18px;border-right:1px solid color-
 .kp-svg{display:block;width:100%;height:auto}
 .kp-svg .fz{cursor:pointer;transition:opacity .15s}
 .kp-svg .fz:hover,.kp-svg .fz:focus-visible{opacity:.78;outline:none}
-.slides-nav{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.slides-nav{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shot{margin:0}.shot img{display:block;width:100%;height:auto;border-radius:4px;aspect-ratio:2/1;object-fit:cover}.ba .shot img{aspect-ratio:4/3}.shot figcaption{font-size:.8rem;color:var(--ondeep-muted);margin-top:6px}
+@media (max-width:600px){.slides-nav .tab{padding:5px 8px;font-size:.78rem}}
 .slides-nav .tab{border:1px solid color-mix(in srgb,var(--ondeep) 25%,transparent);background:transparent;color:var(--ondeep);padding:6px 12px;border-radius:3px;cursor:pointer;font-weight:700;font-size:.85rem}
 .slides-nav .tab[aria-selected="true"]{background:var(--ondeep);color:var(--deep)}
 .slides-nav .arr{margin-left:auto;display:flex;gap:4px}
@@ -529,6 +532,13 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
 .v3-hint{animation:v3hint .6s ease 6s forwards}
 @keyframes v3hint{to{opacity:0;visibility:hidden}}
 @media (max-width:600px){.v3-clean span{display:none}.v3-clean{padding:8px 10px}.v3:not(.is-max) .v3-badge,.v3:not(.is-max) .v3-opts{display:none}}
+.dw-tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.dw-tabs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:7px 11px;border-radius:3px;cursor:pointer;font-weight:600;font-size:.86rem}
+.dw-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.drawing-lg{background:#fff;border:1px solid var(--line);border-radius:4px;overflow:auto;max-height:78vh;cursor:zoom-in}
+.drawing-lg img{display:block;width:100%;height:auto}
+.drawing-lg.zoom{cursor:zoom-out}
+.drawing-lg.zoom img{width:auto;max-width:none}
 </style>
 
 <header class="top">
@@ -550,7 +560,7 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
     <div>
       <p class="eyebrow" style="color:var(--ondeep-muted)">Fame Living · Off-plan · Reservations open</p>
       <h1>Twenty-eight homes<br>on the <em>quay</em></h1>
-      <p class="lede">A five-storey building facing Aberdeen Harbour, with planning permission to convert its four upper floors into 28 one and two bedroom flats. Pick your floor, open any flat and walk through it in 3D.</p>
+      <p class="lede">A five-storey building facing Aberdeen Harbour, being converted into 28 flats on its four upper floors: 15 two-bedroom and 13 one-bedroom homes, with the fourth floor in a new slate mansard roof. Pick your floor, open any flat and walk through it in 3D.</p>
       <dl class="facts">
         <div><dt>Homes</dt><dd>28</dd></div>
         <div><dt>Floors</dt><dd>1–4</dd></div>
@@ -564,11 +574,17 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
     </div>
     <div class="keyplan">
       <div class="slides-nav" role="tablist" aria-label="Views">
-        <button class="tab" type="button" role="tab" data-s="0" aria-selected="true">Building front</button>
-        <button class="tab" type="button" role="tab" data-s="1" aria-selected="false">Floor plans</button>
+        <button class="tab" type="button" role="tab" data-s="0" aria-selected="true">Street front</button>
+        <button class="tab" type="button" role="tab" data-s="1" aria-selected="false">Pick a flat</button>
+        <button class="tab" type="button" role="tab" data-s="2" aria-selected="false">Floor plans</button>
+        <button class="tab" type="button" role="tab" data-s="3" aria-selected="false">Inside</button>
         <div class="arr"><button type="button" id="sl-prev" aria-label="Previous view">‹</button><button type="button" id="sl-next" aria-label="Next view">›</button></div>
       </div>
       <div class="slides" id="slides">
+      <div class="slide">
+        <figure class="shot"><img src="img/front.jpg" alt="Render of Cromarty House from Regent Quay: a five-storey granite building with red-brown window frames, arched ground-floor windows, a slate mansard roof with dormers, a gable on the right and the Cromarty House entrance in the centre"></figure>
+        <div class="legend" aria-hidden="true"><span>Render of the converted building on Regent Quay. Tap “Pick a flat” to choose a home.</span></div>
+      </div>
       <div class="slide">
         <svg class="elev" id="elev" viewBox="0 0 700 480" role="group" aria-label="Front of the building on Regent Quay; each flat is selectable"></svg>
         <div class="legend" aria-hidden="true">
@@ -591,13 +607,20 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
         <span>Regent Quay and the harbour are along the top edge</span>
       </div>
       </div>
+      <div class="slide">
+        <div class="ba">
+          <figure class="shot"><img src="img/flat-1c-kitchen.jpg" alt="Interior design for flat 1C: teal kitchen units with oak worktops, a black hob, oven and sink, light oak flooring and a white door" loading="lazy"><figcaption>Flat 1C kitchen</figcaption></figure>
+          <figure class="shot"><img src="img/flat-1c-lounge.jpg" alt="Interior design for flat 1C: open-plan lounge with a teal corner sofa, dark wood dining table and the kitchen beyond" loading="lazy"><figcaption>Flat 1C lounge and dining</figcaption></figure>
+        </div>
+        <div class="legend" aria-hidden="true"><span>Interior design visuals for flat 1C. Finishes are indicative.</span></div>
       </div>
-      <div class="dots" id="dots"><i class="on"></i><i></i></div>
+      </div>
+      <div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
     </div>
   </div>
 </div>
 
-<div class="notice"><div class="wrap"><b>Draft preview</b><span>Layouts, rooms, doors, stairs, lift and exits are traced from the architect's drawings: the first-floor warrant plan (Dec 2024) for floors 1–4 and the planning drawings for the ground floor and basement. Floors 2–4 use the first-floor layout until their own drawings arrive. Prices: £110,000 for two bedrooms and £90,000 for one bedroom. Rents are estimates. Availability updates live.</span></div></div>
+<div class="notice"><div class="wrap"><b>Draft preview</b><span>Flats, rooms, doors and the roof are traced from LAS Architecture's building warrant drawings (LAS26001 Rev A, November 2026): floor plans for floors 1 to 4, all four elevations and the rear garden plan. Floors 1 to 3 share one layout; the fourth floor is in the roof and flat 4A is a one-bedroom. Areas are as stated on the drawings. Prices: £110,000 for two bedrooms and £90,000 for one bedroom. Rents are estimates. Availability updates live.</span></div></div>
 
 <section id="homes">
   <div class="wrap">
@@ -661,16 +684,16 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
         <table class="areas">
           <thead><tr><th>Floor</th><th>Use</th><th>m²</th><th>sq ft</th></tr></thead>
           <tbody>
-            <tr><td>Fourth</td><td>Flats 22–28</td><td>424.5</td><td>4,569</td></tr>
-            <tr><td>Third</td><td>Flats 15–21</td><td>438.5</td><td>4,720</td></tr>
-            <tr><td>Second</td><td>Flats 8–14</td><td>438.3</td><td>4,718</td></tr>
-            <tr><td>First</td><td>Flats 1–7</td><td>438.5</td><td>4,720</td></tr>
+            <tr><td>Fourth</td><td>Flats 4A–4G · 3 two-bed, 4 one-bed</td><td>424.5</td><td>4,569</td></tr>
+            <tr><td>Third</td><td>Flats 3A–3G · 4 two-bed, 3 one-bed</td><td>438.5</td><td>4,720</td></tr>
+            <tr><td>Second</td><td>Flats 2A–2G · 4 two-bed, 3 one-bed</td><td>438.3</td><td>4,718</td></tr>
+            <tr><td>First</td><td>Flats 1A–1G · 4 two-bed, 3 one-bed</td><td>438.5</td><td>4,720</td></tr>
             <tr><td>Ground</td><td>Offices</td><td>447.0</td><td>4,811</td></tr>
           </tbody>
           <tfoot><tr><td>Total</td><td></td><td>2,186.8</td><td>23,538</td></tr></tfoot>
         </table>
         </div>
-        <p class="note">Net internal areas of the existing building, from the agent's particulars. Basement: cycle store for 20 bikes and a cleaners' store.</p>
+        <p class="note">Net internal areas of the existing building, from the agent's particulars. Flat areas on this page are as stated on the warrant drawings. Basement: cycle store for 20 bikes and a cleaners' store.</p>
       </div>
       <div>
         <h3 style="margin-bottom:12px">Ground floor</h3>
@@ -681,7 +704,7 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
     <div class="g-grid">
       <div>
         <h3 style="margin-bottom:12px">Garden and parking</h3>
-        <p style="color:var(--muted);margin-bottom:14px;max-width:56ch">Behind the building, a new shared garden for residents, with accessible parking, an electric-vehicle charging bay and a covered cycle shelter beside the bin store.</p>
+        <p style="color:var(--muted);margin-bottom:14px;max-width:56ch">Behind the building, a new shared garden for residents, with three accessible parking bays, an electric-vehicle charging bay, a covered cycle shelter for 10 bikes and a recycling store.</p>
         <ul class="dist">
           <li><span>Shared garden</span><span>about 14 m × 13 m of lawn</span></li>
           <li><span>Trees</span><span>1 wild cherry, 2 rowan, 2 holly</span></li>
@@ -689,14 +712,26 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
           <li><span>Beech hedge</span><span>18 m, 36 plants</span></li>
           <li><span>Accessible parking</span><span>3 bays</span></li>
           <li><span>EV charging</span><span>1 bay</span></li>
-          <li><span>Cycle shelter</span><span>10 spaces, plus 20 in the basement</span></li>
-          <li><span>Bin store</span><span>Beside the cycle shelter</span></li>
+          <li><span>Cycle shelter</span><span>10 bikes, covered, beside the building</span></li>
+          <li><span>Recycling store</span><span>General waste, glass, paper and card, plastics and cans, food waste</span></li>
         </ul>
-        <p class="note">From the landscaping plan CHRQ-2510-LS (astell associates, 9 October 2025). The garden is maintained for the first five years under the plan.</p>
+        <p class="note">Garden planting from the landscaping plan CHRQ-2510-LS (astell associates, October 2025); parking, cycle shelter and bins from LAS26001-14 Rev A (November 2026).</p>
       </div>
       <div>
-        <img class="gfimg" src="plans/landscaping.png" alt="Landscaping plan showing the garden space with trees and planting beds, the parking strip with three accessible bays and an EV bay, and the cycle shelter and bins behind the building">
+        <img class="gfimg" src="img/garden.jpg" alt="Render of the rear garden: a lawn with young trees and planting beds behind a hedge, three accessible parking bays and an EV bay with charger, the covered cycle shelter and the recycling bins against the back of the building" style="background:none">
         <button class="btn ghost" type="button" id="see-garden" style="margin-top:12px">See the garden in 3D</button>
+      </div>
+    </div>
+    <div class="g-grid" style="margin-top:28px">
+      <div>
+        <h3 style="margin-bottom:12px">At the back</h3>
+        <img class="gfimg" src="img/rear.jpg" alt="Render of the back of Cromarty House: buff brick with grey bands, red-brown windows, rooflights in the slate mansard, and the taller stair wing on the right" loading="lazy" style="background:none">
+      </div>
+      <div>
+        <h3 style="margin-bottom:12px">The architect's drawings</h3>
+        <div class="dw-tabs" id="dw-tabs" role="group" aria-label="Choose a drawing"></div>
+        <div class="drawing-lg" id="dw-img"></div>
+        <p class="note">LAS Architecture, building warrant drawings LAS26001 Rev A (November 2026). Plans at 1:50, elevations at 1:75. Tap the drawing to zoom.</p>
       </div>
     </div>
   </div>
@@ -961,15 +996,16 @@ const CONFIG={
   ],
   team:[
     ['Developer','Fame Living'],
-    ['Architect','Fitzgerald + Associates Ltd'],
+    ['Architect (warrant)','LAS Architecture, Midmar'],
+    ['Architect (planning)','Fitzgerald + Associates Ltd'],
     ['Landscape architect','astell associates'],
     ['Selling agent','To be confirmed'],
     ['Buyers\' solicitor','Your own Scottish solicitor']
   ],
   timeline:[           // state: 'done' | 'now' | ''
     ['Planning permission granted','Change of use to 28 flats, ref. 221401/DPP','','done'],
-    ['Building warrant drawings','First-floor warrant plan, Fitzgerald + Associates','Dec 2024','done'],
-    ['Landscaping plan','Garden, parking and cycle shelter, plan CHRQ-2510-LS','Oct 2025','done'],
+    ['Building warrant drawings','Floor plans, elevations and garden plan, LAS Architecture (LAS26001 Rev A)','Nov 2026','done'],
+    ['Landscaping plan','Garden planting, plan CHRQ-2510-LS, astell associates','Oct 2025','done'],
     ['Reservations open','Off-plan sales to buyers and investors','Nov 2026','now'],
     ['Start on site','Conversion works begin','To be confirmed',''],
     ['Completion and handover','Flats finished, signed off and handed over','To be confirmed','']
@@ -987,14 +1023,18 @@ const HARBOUR=new Set([1,6,7]);
 const RESERVED=new Set([]);   // fallback only — mark flats reserved or sold in availability.json
 const FLOORNAME=['Ground','First','Second','Third','Fourth'];
 const units=[];
-for(let f=1;f<=4;f++)for(const fl of M.flats){
+const LET='ABCDEFG';
+const TF=f=>f===4&&M.t4?M.t4:M.typ, FLS=f=>f===4&&M.flats4?M.flats4:M.flats;
+for(let f=1;f<=4;f++)for(const fl of FLS(f)){
   const n=(f-1)*7+fl.n, area=fl.area, sqft=Math.round(area*10.764);
   const price=fl.beds===2?110000:90000;   // agreed launch prices: 2 bed £110k, 1 bed £90k
   const rent=(fl.beds===2?840:595)+(f-1)*5+(HARBOUR.has(fl.n)?20:0);   // estimates near Citylets Q2 2026 averages (1 bed £565, 2 bed £814)
-  const rooms=M.typ.rooms.filter(r=>r.flat===fl.n);
-  units.push({n,id:String(n),pos:fl.n,floor:f,beds:fl.beds,area,sqft,price,rent,aspect:ASPECT[fl.n],rooms,status:RESERVED.has(n)?'Reserved':'Available'});
+  const rooms=TF(f).rooms.filter(r=>r.flat===fl.n);
+  units.push({n,id:String(n),name:f+LET[fl.n-1],pos:fl.n,floor:f,beds:fl.beds,area,sqft,price,rent,aspect:ASPECT[fl.n],rooms,status:RESERVED.has(n)?'Reserved':'Available'});
 }
 const byN=Object.fromEntries(units.map(u=>[u.n,u]));
+const byName=Object.fromEntries(units.map(u=>[u.name,u.n]));
+const unitOf=k=>{if(k==null)return null;const s=String(k).toUpperCase();return byName[s]||(byN[+s]?+s:null)};
 const gbp=n=>'£'+n.toLocaleString('en-GB'), k=n=>'£'+Math.round(n/1000)+'k';
 /* currency display: prices stay in pounds, with an approximate conversion underneath */
 let cur='GBP',rates=Object.assign({},CONFIG.ratesFallback),ratesDate='';
@@ -1010,7 +1050,6 @@ const saveFavs=()=>{try{localStorage.setItem('ch-favs',JSON.stringify([...favs])
 
 /* ---------- SVG plan drawing ---------- */
 const NS='http://www.w3.org/2000/svg';
-const T=M.typ;
 const rr=(r,c)=>`<rect class="${c}" x="${r[0]}" y="${r[1]}" width="${(r[2]-r[0]).toFixed(3)}" height="${(r[3]-r[1]).toFixed(3)}"/>`;
 const fmt=v=>+v.toFixed(3);
 const ROOMORDER=['Hall','Lounge','Kitchen','Dining','Bedroom 1','Bedroom 2','Shower room','Utility'];
@@ -1041,7 +1080,8 @@ function arcPath(l){ // l: hinge, open end, closed end
 /* full floor (key plan) or a single flat (crop). opts: {pos, thumb, labels, status:(pos)=>'Available'|'Reserved', floor} */
 function planSVG(svg,opts){
   opts=opts||{};
-  const fl=opts.pos?M.flats.find(f=>f.n===opts.pos):null;
+  const T=TF(opts.floor||1);
+  const fl=opts.pos?FLS(opts.floor||1).find(f=>f.n===opts.pos):null;
   const pad=opts.thumb?.25:.7;
   const vb=fl?[fl.bbox[0]-pad,fl.bbox[1]-pad-(opts.thumb?0:.7),fl.bbox[2]+pad,fl.bbox[3]+pad]:[-.2,-.2,33.3,25.1];
   const w=vb[2]-vb[0],h=vb[3]-vb[1];
@@ -1094,7 +1134,7 @@ function planSVG(svg,opts){
     s+=`<g><rect x="${fmt(sx)}" y="${fmt(sy-.08)}" width="1" height=".08" fill="var(--ink)"/><rect x="${fmt(sx+1)}" y="${fmt(sy-.08)}" width="1" height=".08" fill="var(--muted)"/><rect x="${fmt(sx+2)}" y="${fmt(sy-.08)}" width="1" height=".08" fill="var(--ink)"/><text class="pl-note" x="${fmt(sx)}" y="${fmt(sy-.16)}" font-size="${fmt(fs*.62)}">0</text><text class="pl-note" x="${fmt(sx+3)}" y="${fmt(sy-.16)}" font-size="${fmt(fs*.62)}" text-anchor="end">3 m</text></g>`;
   }
   if(opts.status){
-    s+=M.flats.map(f=>{const lo=T.rooms.find(r=>r.flat===f.n&&r.name==='Lounge')||{x:(f.bbox[0]+f.bbox[2])/2,z:(f.bbox[1]+f.bbox[3])/2};
+    s+=FLS(opts.floor||1).map(f=>{const lo=T.rooms.find(r=>r.flat===f.n&&r.name==='Lounge')||{x:(f.bbox[0]+f.bbox[2])/2,z:(f.bbox[1]+f.bbox[3])/2};
       return `<text x="${lo.x}" y="${fmt(lo.z+.4)}" text-anchor="middle" font-size="1.15" font-family="Big Shoulders Display,Arial Narrow,sans-serif" font-weight="800" fill="var(--ink)" pointer-events="none">${(opts.floor-1)*7+f.n}</text>`}).join('');
     s+=`<text x="${fmt((L[0]+L[2])/2)}" y="${fmt(L[3]+.6)}" text-anchor="middle" font-size=".5" fill="var(--muted)" font-family="Hanken Grotesk,sans-serif" pointer-events="none">Lift</text>`;
     s+=`<text x="11.1" y="11.8" text-anchor="middle" font-size=".5" fill="var(--muted)" font-family="Hanken Grotesk,sans-serif" pointer-events="none">Stair A</text><text x="24.8" y="20.9" text-anchor="middle" font-size=".5" fill="var(--muted)" font-family="Hanken Grotesk,sans-serif" pointer-events="none">Stair B</text>`;
@@ -1112,7 +1152,7 @@ const kpFloors=document.getElementById('kp-floors'),kpSvg=document.getElementByI
 function drawKeyPlan(){
   kpFloors.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===kpFloor?'true':'false'));
   document.getElementById('kp-title').textContent=FLOORNAME[kpFloor]+' floor · Flats '+((kpFloor-1)*7+1)+'–'+(kpFloor*7);
-  planSVG(kpSvg,{status:p=>byN[(kpFloor-1)*7+p].status,floor:kpFloor,aria:p=>{const u=byN[(kpFloor-1)*7+p];return `Flat ${u.n}, ${u.beds} bedroom, ${u.status}, ${gbp(u.price)}`}});
+  planSVG(kpSvg,{status:p=>byN[(kpFloor-1)*7+p].status,floor:kpFloor,aria:p=>{const u=byN[(kpFloor-1)*7+p];return `Flat ${u.name}, ${u.beds} bedroom, ${u.status}, ${gbp(u.price)}`}});
   kpSvg.querySelectorAll('.fz').forEach(g=>{const n=(kpFloor-1)*7+(+g.dataset.pos);
     g.addEventListener('click',()=>openUnit(n));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openUnit(n)}})});
 }
@@ -1127,10 +1167,10 @@ function drawElevation(){
     h+=`<text x="${X0-28}" y="${y+FH/2+5}" text-anchor="middle" fill="var(--ondeep-muted)" font-family="JetBrains Mono,monospace" font-size="13">${f}</text>`;
     for(let i=0;i<7;i++){
       const u=byN[(f-1)*7+i+1],x=X0+i*BW,col=u.status==='Available'?'var(--avail)':'var(--resv)';
-      h+=`<g class="bay" data-n="${u.n}" tabindex="0" role="button" aria-label="Flat ${u.n}, ${u.beds} bedroom, ${FLOORNAME[f]} floor, ${u.status}, ${gbp(u.price)}">`+
+      h+=`<g class="bay" data-n="${u.n}" tabindex="0" role="button" aria-label="Flat ${u.name}, ${u.beds} bedroom, ${FLOORNAME[f]} floor, ${u.status}, ${gbp(u.price)}">`+
         `<rect class="u" x="${x+2}" y="${y+2}" width="${BW-4}" height="${FH-4}" fill="${col}" stroke="var(--deep)"/>`+
         [.2,.56].map(d=>`<rect x="${x+BW*d}" y="${y+12}" width="${BW*.22}" height="${FH-30}" fill="var(--glass)" opacity=".9"/><line x1="${x+BW*d}" x2="${x+BW*d+BW*.22}" y1="${y+12+(FH-30)/2}" y2="${y+12+(FH-30)/2}" stroke="var(--deep)" stroke-width="1.2"/>`).join('')+
-        `<text x="${x+BW/2}" y="${y+FH-7}" text-anchor="middle" fill="var(--ondeep)" font-family="Big Shoulders Display,Arial Narrow,sans-serif" font-weight="800" font-size="13">${u.n} · ${u.beds}B</text></g>`;
+        `<text x="${x+BW/2}" y="${y+FH-7}" text-anchor="middle" fill="var(--ondeep)" font-family="Big Shoulders Display,Arial Narrow,sans-serif" font-weight="800" font-size="13">${u.name} · ${u.beds}B</text></g>`;
     }
   }
   const gy=TOP+4*FH;
@@ -1166,7 +1206,7 @@ document.getElementById('onlyFav').addEventListener('change',e=>{state.fav=e.tar
 const match=u=>(state.beds==='all'||u.beds==+state.beds)&&(state.floor==='all'||u.floor==+state.floor)&&u.price<=state.max&&(!state.avail||u.status==='Available')&&(!state.fav||favs.has(u.n));
 const heartSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3.1 4.5 6.8 4.5c2.1 0 3.5 1.2 4.2 2.4.7-1.2 2.1-2.4 4.2-2.4 3.7 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>';
 const thumbCache={};
-function thumb(pos){if(!thumbCache[pos])thumbCache[pos]=planSVG(mkSVG(),{pos,thumb:true}).outerHTML;return thumbCache[pos]}
+function thumb(pos,floor){const k=(floor===4?4:1)+'-'+pos;if(!thumbCache[k])thumbCache[k]=planSVG(mkSVG(),{pos,thumb:true,floor:floor===4?4:1}).outerHTML;return thumbCache[k]}
 /* on phones the list shows 5 flats at a time, with Show all / Show fewer; changing a filter folds it back */
 const PEEK=5,phone=matchMedia('(max-width:760px)');let gridOpen=false,gridKey='';
 phone.addEventListener&&phone.addEventListener('change',()=>applyFilters());
@@ -1178,8 +1218,8 @@ function applyFilters(){
   if(!list.length){grid.innerHTML='<div class="empty">No flats match these filters.<br><button class="btn ghost" type="button" id="reset">Clear filters</button></div>';document.getElementById('reset').onclick=resetFilters;return}
   for(const u of shown){
     const c=document.createElement('article');c.className='card';c.tabIndex=0;
-    c.innerHTML=`<div class="plan">${thumb(u.pos)}</div><div class="body">
-      <div class="row1"><span><span class="name">Flat ${u.n}</span> <span class="floorlbl">${FLOORNAME[u.floor]} floor</span></span><button class="heart" type="button" aria-label="Save flat ${u.n}" aria-pressed="${favs.has(u.n)}">${heartSVG}</button></div>
+    c.innerHTML=`<div class="plan">${thumb(u.pos,u.floor)}</div><div class="body">
+      <div class="row1"><span><span class="name">Flat ${u.name}</span> <span class="floorlbl">${FLOORNAME[u.floor]} floor</span></span><button class="heart" type="button" aria-label="Save flat ${u.name}" aria-pressed="${favs.has(u.n)}">${heartSVG}</button></div>
       <div class="specs"><span><b>${u.beds}</b> bed</span><span><b>1</b> shower room</span><span><b class="mono">${u.area}</b> m²</span><span>${u.aspect}</span></div>
       <div class="row3"><span class="price">${gbp(u.price)}${fxHTML(u.price)}</span><span class="pill ${u.status}">${u.status}</span></div></div>`;
     c.querySelector('.heart').addEventListener('click',e=>{e.stopPropagation();toggleFav(u.n)});
@@ -1202,7 +1242,7 @@ function resetFilters(){
 }
 function toggleFav(n){favs.has(n)?favs.delete(n):favs.add(n);saveFavs();applyFilters();renderChips();if(current===n)syncFavBtn()}
 function renderChips(){const c=document.getElementById('chips');
-  c.innerHTML=favs.size?[...favs].sort((a,b)=>a-b).map(n=>`<span class="chip">Flat ${n}</span>`).join(''):'<span class="none">Tap the heart on any flat to add it here.</span>'}
+  c.innerHTML=favs.size?[...favs].sort((a,b)=>a-b).map(n=>`<span class="chip">Flat ${byN[n].name}</span>`).join(''):'<span class="none">Tap the heart on any flat to add it here.</span>'}
 
 /* ---------- 3D helpers ---------- */
 const ICON_EXPAND='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -1286,7 +1326,7 @@ function openUnit(n){
   if(maxHost===bview)setMax(bview,false);
   const u=byN[n];current=n;
   document.getElementById('d-eyebrow').textContent=`${FLOORNAME[u.floor]} floor · ${u.aspect}`;
-  document.getElementById('d-title').textContent='Flat '+u.n;
+  document.getElementById('d-title').textContent='Flat '+u.name;
   document.getElementById('d-pill').innerHTML=`<span class="pill ${u.status}">${u.status}</span>`;
   document.getElementById('d-price').innerHTML=gbp(u.price)+fxHTML(u.price);track('open_flat',{flat:u.n});
   document.getElementById('d-yield').innerHTML=`Est. rent ${gbp(u.rent)} pcm · gross yield <b>${(u.rent*12/u.price*100).toFixed(1)}%</b>`;
@@ -1300,7 +1340,7 @@ function openUnit(n){
   if(!dlg.open)dlg.showModal();
 }
 /* shared features (assets/common.js): links to one home, printable sheet, summary, structured data */
-window.FL_PAGE={word:'Flat',project:'Cromarty House',open:n=>openUnit(n),cur:()=>current,has:n=>!!byN[n],plan:n=>planSVG(mkSVG(),{pos:byN[n].pos,labels:true}).outerHTML,units:()=>units,ld:()=>({'@context':'https://schema.org','@type':'ApartmentComplex',name:'Cromarty House',url:location.origin+location.pathname,image:new URL('og-image.jpg',location.href).href,address:{'@type':'PostalAddress',streetAddress:'67–72 Regent Quay',addressLocality:'Aberdeen',postalCode:'AB11 5AR',addressCountry:'GB'},geo:{'@type':'GeoCoordinates',latitude:57.146763,longitude:-2.08842},numberOfAccommodationUnits:units.length,numberOfAvailableAccommodationUnits:units.filter(u=>u.status==='Available').length,provider:{'@type':'Organization',name:'Fame Living Ltd',url:'https://fameliving.co.uk/',email:'info@fameliving.co.uk',telephone:'+44 1224 600160'},...(units.some(u=>u.price)?{offers:{'@type':'AggregateOffer',priceCurrency:'GBP',lowPrice:Math.min(...units.filter(u=>u.price).map(u=>u.price)),highPrice:Math.max(...units.filter(u=>u.price).map(u=>u.price)),offerCount:units.filter(u=>u.status==='Available').length}}:{})})};
+window.FL_PAGE={word:'Flat',project:'Cromarty House',open:k=>openUnit(unitOf(k)),cur:()=>current,has:k=>unitOf(k)!=null,plan:n=>planSVG(mkSVG(),{pos:byN[n].pos,labels:true,floor:byN[n].floor}).outerHTML,id:n=>byN[n].name,units:()=>units,ld:()=>({'@context':'https://schema.org','@type':'ApartmentComplex',name:'Cromarty House',url:location.origin+location.pathname,image:new URL('og-image.jpg',location.href).href,address:{'@type':'PostalAddress',streetAddress:'67–72 Regent Quay',addressLocality:'Aberdeen',postalCode:'AB11 5AR',addressCountry:'GB'},geo:{'@type':'GeoCoordinates',latitude:57.146763,longitude:-2.08842},numberOfAccommodationUnits:units.length,numberOfAvailableAccommodationUnits:units.filter(u=>u.status==='Available').length,provider:{'@type':'Organization',name:'Fame Living Ltd',url:'https://fameliving.co.uk/',email:'info@fameliving.co.uk',telephone:'+44 1224 600160'},...(units.some(u=>u.price)?{offers:{'@type':'AggregateOffer',priceCurrency:'GBP',lowPrice:Math.min(...units.filter(u=>u.price).map(u=>u.price)),highPrice:Math.max(...units.filter(u=>u.price).map(u=>u.price)),offerCount:units.filter(u=>u.status==='Available').length}}:{})})};
 function syncFavBtn(){document.getElementById('d-fav').textContent=favs.has(current)?'Saved ♥ · remove':'Save to favourites'}
 function setTab(t){
   if(maxHost&&maxHost!==bview)setMax(maxHost,false);
@@ -1311,16 +1351,16 @@ function setTab(t){
   const m=document.getElementById('d-media');m.innerHTML='';
   const a=ASSETS[u.pos]||{renders:[],tour:''};
   if(t==='plan'){
-    if(sub==='drawing'){m.innerHTML=`<div class="drawing"><img src="plans/flat-${u.pos}.jpg" alt="Architect's warrant drawing for flat ${u.pos} position, first floor"></div><div class="cap">Architect's warrant drawing (first floor). Tap to zoom.</div>`;
+    if(sub==='drawing'){const key=u.floor===4&&u.pos===1?'4a':LET[u.pos-1].toLowerCase();m.innerHTML=`<div class="drawing"><img src="plans/flat-${key}.jpg" alt="Architect's warrant drawing for flat ${u.name}"></div><div class="cap">Architect's warrant drawing (LAS26001 Rev A). ${u.floor===4?'Fourth floor':'First floor; floors 2 and 3 are the same'}. Tap to zoom.</div>`;
       const d=m.querySelector('.drawing');d.addEventListener('click',()=>d.classList.toggle('zoom'))}
-    else m.appendChild(planSVG(mkSVG(),{pos:u.pos,labels:true}));
+    else m.appendChild(planSVG(mkSVG(),{pos:u.pos,labels:true,floor:u.floor}));
   }else if(t==='model'){
     const h=document.createElement('div');h.className='v3';m.appendChild(h);const tok=++mountTok;
     let sy=null;
     mountLater(h,{mode:'floor',level:u.floor,pos:u.pos,bg:'#dfe6ea',spin:spinPref,onSpin:on=>sy&&sy(on)},v=>{
       if(!v)return;if(tok!==mountTok){v.dispose();return}viewer=v;
       sy=spinButton(h,()=>viewer);maxButton(h);
-      h.insertAdjacentHTML('beforeend',`<span class="v3-badge">${FLOORNAME[u.floor]} floor · Flat ${u.n} highlighted</span><span class="v3-hint">Drag to turn · pinch or scroll to zoom</span>`);
+      h.insertAdjacentHTML('beforeend',`<span class="v3-badge">${FLOORNAME[u.floor]} floor · Flat ${u.name} highlighted</span><span class="v3-hint">Drag to turn · pinch or scroll to zoom</span>`);
       lightPanel(h,()=>viewer,true);track('open_3d',{flat:u.n});
     },()=>tok===mountTok);
   }else if(t==='tour'){
@@ -1328,7 +1368,7 @@ function setTab(t){
     let sy=null;
     mountLater(h,{mode:'tour',level:u.floor,pos:u.pos,spin:spinPref,onSpin:on=>sy&&sy(on)},v=>{
       if(!v)return;if(tok!==mountTok){v.dispose();return}viewer=v;
-      h.insertAdjacentHTML('beforeend',`<span class="v3-badge">Walk-through · Flat ${u.n} · ${FLOORNAME[u.floor]} floor views</span><span class="v3-hint">Drag to look · tap the floor to walk · WASD keys</span>`);
+      h.insertAdjacentHTML('beforeend',`<span class="v3-badge">Walk-through · Flat ${u.name} · ${FLOORNAME[u.floor]} floor views</span><span class="v3-hint">Drag to look · tap the floor to walk · WASD keys</span>`);
       const bar=document.createElement('div');bar.className='v3-rooms';
       const order=viewer.rooms.map((r,i)=>[r,i]).sort((a,b)=>ROOMORDER.indexOf(a[0].name)-ROOMORDER.indexOf(b[0].name));
       order.forEach(([r,i])=>{const b=document.createElement('button');b.type='button';b.textContent=r.name;b.setAttribute('aria-pressed',r.name==='Hall'?'true':'false');
@@ -1338,9 +1378,9 @@ function setTab(t){
       maxButton(h);lightPanel(h,()=>viewer,true);track('open_tour',{flat:u.n});
     },()=>tok===mountTok);
   }else{
-    const svg=planSVG(mkSVG(),{status:p=>byN[(u.floor-1)*7+p].status,floor:u.floor,aria:p=>'Flat '+((u.floor-1)*7+p),highlight:u.pos});
+    const svg=planSVG(mkSVG(),{status:p=>byN[(u.floor-1)*7+p].status,floor:u.floor,aria:p=>'Flat '+u.floor+LET[p-1],highlight:u.pos});
     m.appendChild(svg);
-    m.insertAdjacentHTML('beforeend',`<div class="cap">${FLOORNAME[u.floor]} floor · Flat ${u.n} in orange. The lift and Stair A open off the central corridor; Stair B is the escape stair.</div>`);
+    m.insertAdjacentHTML('beforeend',`<div class="cap">${FLOORNAME[u.floor]} floor · Flat ${u.name} in orange. The lift and Stair A open off the central corridor; Stair B is the escape stair.</div>`);
     svg.querySelectorAll('.fz').forEach(g=>g.addEventListener('click',()=>openUnit((u.floor-1)*7+(+g.dataset.pos))));
   }
 }
@@ -1353,7 +1393,7 @@ dlg.addEventListener('cancel',()=>stopViewer());
 document.getElementById('d-fav').addEventListener('click',()=>toggleFav(current));
 document.getElementById('d-reserve').addEventListener('click',()=>{
   if(!favs.has(current)){favs.add(current);saveFavs();renderChips();applyFilters()}
-  dlg.close();document.getElementById('e-msg').value=`I'm interested in Flat ${current}.`;document.getElementById('enquire').scrollIntoView({behavior:'smooth'});
+  dlg.close();document.getElementById('e-msg').value=`I'm interested in Flat ${byN[current].name}.`;document.getElementById('enquire').scrollIntoView({behavior:'smooth'});
 });
 
 /* ---------- building viewer (starts when scrolled into view, pauses while a flat is open) ---------- */
@@ -1382,7 +1422,7 @@ document.getElementById('see-garden').addEventListener('click',()=>{bFloor='gard
 document.getElementById('enqForm').addEventListener('submit',async e=>{e.preventDefault();
   const n=document.getElementById('e-name'),m=document.getElementById('e-email'),out=document.getElementById('sent');
   if(!n.value.trim()||!/^\S+@\S+\.\S+$/.test(m.value)){out.hidden=false;out.textContent='Add your name and a valid email address so the sales team can reply.';(n.value.trim()?m:n).focus();return}
-  const shortlist=[...favs].sort((a,b)=>a-b).map(x=>'Flat '+x).join(', ');
+  const shortlist=[...favs].sort((a,b)=>a-b).map(x=>'Flat '+byN[x].name).join(', ');
   const data={name:n.value.trim(),email:m.value.trim(),phone:document.getElementById('e-phone').value.trim(),type:document.getElementById('e-type').value,message:document.getElementById('e-msg').value.trim(),shortlist,currency:cur,source:'Register interest'};
   const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
   const ok=await sendLead(data);btn.disabled=false;track('enquiry',{type:data.type,flats:favs.size});
@@ -1428,7 +1468,7 @@ function drawPfGrid(){
   let h='';
   for(let f=4;f>=1;f--){h+=`<span class="fl">${f}</span>`;
     for(let p=1;p<=7;p++){const u=byN[(f-1)*7+p],off=u.status!=='Available';
-      h+=`<button type="button" data-n="${u.n}" aria-pressed="${pf.has(u.n)}" ${off?'disabled':''} aria-label="Flat ${u.n}, ${u.beds} bedroom, ${u.status}">${u.n}<small>${u.beds}b</small></button>`}}
+      h+=`<button type="button" data-n="${u.n}" aria-pressed="${pf.has(u.n)}" ${off?'disabled':''} aria-label="Flat ${u.name}, ${u.beds} bedroom, ${u.status}">${u.name}<small>${u.beds}b</small></button>`}}
   pfGrid.innerHTML=h;
 }
 pfGrid.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const n=+b.dataset.n;pf.has(n)?pf.delete(n):pf.add(n);b.setAttribute('aria-pressed',pf.has(n));calc()});
@@ -1459,7 +1499,7 @@ document.getElementById('pf-enquire').onclick=()=>{
   const ns=[...pf].sort((a,b)=>a-b);if(!ns.length)return;
   ns.forEach(n=>favs.add(n));saveFavs();renderChips();applyFilters();
   document.getElementById('e-type').value=ns.length>2?'Investing for several flats':'Investing to let';
-  document.getElementById('e-msg').value=`I'm interested in ${ns.length>1?'these flats':'this flat'}: ${ns.map(n=>'Flat '+n).join(', ')}.`;
+  document.getElementById('e-msg').value=`I'm interested in ${ns.length>1?'these flats':'this flat'}: ${ns.map(n=>'Flat '+byN[n].name).join(', ')}.`;
   track('portfolio_enquire',{flats:ns.length});document.getElementById('enquire').scrollIntoView({behavior:'smooth'});
 };
 
@@ -1493,12 +1533,19 @@ document.getElementById('dev-about').textContent=CONFIG.developerAbout;
   document.getElementById('team').innerHTML=CONFIG.team.map(([a,b])=>`<li><span>${a}</span><span>${b}</span></li>`).join('');
   const SPEC=[
     ['Safety',['Sprinklers in every flat (BS 9251)','Smoke and heat detectors (BS 5839-6)','Addressable fire alarm in the common areas','Fire-rated flat entrance doors','Two stairs, with wheelchair refuges on every floor']],
-    ['Comfort',['Mechanical ventilation with heat recovery (MVHR)','Radiators and heated towel rails','Downlights in kitchen and shower room']],
-    ['Kitchen and shower room',['Fitted kitchen with hob and sink','Space for a fridge-freezer','Walk-in shower, WC and basin','Utility with washing machine space in selected flats']],
-    ['Building and garden',['8-person passenger lift to every floor','Separate entrance for residents','Shared garden with trees and planting','EV charging bay, 3 accessible bays','Cycle storage for 30 bikes']]];
+    ['Comfort',['Mechanical ventilation with heat recovery (MVHR) in every flat','Radiators and heated towel rails','Indoor drying space with humidity-controlled extract','Downlights in kitchen and shower room']],
+    ['Kitchen and shower room',['Fitted kitchen with hob, oven and sink','Space for a fridge-freezer','Walk-in shower, WC and basin','Fitted wardrobes in the bedrooms']],
+    ['Building and garden',['8-person passenger lift to every floor','Separate entrance for residents','Shared garden with trees and planting','EV charging bay, 3 accessible bays','Covered cycle shelter for 10 bikes','Recycling store for five waste streams','Slate mansard roof with dormers on the fourth floor']]];
   document.getElementById('spec').innerHTML=SPEC.map(([h,l])=>`<div><b>${h}</b><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
 })();
 
+/* ---------- architect's drawings (LAS26001 Rev A) ---------- */
+(function(){const t=document.getElementById('dw-tabs'),box=document.getElementById('dw-img');if(!t)return;
+  const D=[['first-floor','Floors 1–3','plan'],['fourth-floor','Fourth floor','plan'],['front-elevation','Front','elevation'],['rear-elevation','Back','elevation'],['west-elevation','Water Lane side','elevation'],['east-elevation','Sugarhouse Lane side','elevation'],['garden-plan','Rear garden','plan']];
+  const show=i=>{t.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));box.innerHTML=`<img src="plans/${D[i][0]}.jpg" alt="Architect's ${D[i][1].toLowerCase()} ${D[i][2]}" loading="lazy">`;box.classList.remove('zoom')};
+  D.forEach(([f,n],i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.onclick=()=>show(i);t.appendChild(b)});
+  box.addEventListener('click',()=>box.classList.toggle('zoom'));show(0);
+})();
 /* ---------- contact details, WhatsApp, booking ---------- */
 (function(){
   const c=CONFIG,bits=[];
@@ -1515,7 +1562,7 @@ document.getElementById('dev-about').textContent=CONFIG.developerAbout;
 
 /* ---------- live availability: edit availability.json, no code changes needed ---------- */
 function applyAvailability(d){
-  if(!d)return;const res=new Set((d.reserved||[]).map(Number)),sold=new Set((d.sold||[]).map(Number));
+  if(!d)return;const res=new Set((d.reserved||[]).map(unitOf)),sold=new Set((d.sold||[]).map(unitOf));
   units.forEach(u=>{u.status=sold.has(u.n)?'Sold':res.has(u.n)?'Reserved':'Available';if(u.status!=='Available')pf.delete(u.n)});
   document.getElementById('f-avail').textContent=units.filter(u=>u.status==='Available').length;
   drawElevation();drawKeyPlan();applyFilters();drawPfGrid();calc();

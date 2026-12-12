@@ -35,7 +35,7 @@
 
   /* ---------- links to a single home: #flat-12, #room-4 ---------- */
   function slug(){var P=window.FL_PAGE;return (P&&P.word||'unit').toLowerCase()}
-  function hashFor(n){return '#'+slug()+'-'+n}
+  function hashFor(n){var P=window.FL_PAGE;return '#'+slug()+'-'+(P&&P.id?P.id(n):n)}
   function fromHash(){var m=location.hash.match(/^#([a-z]+)-([\w.]+)$/i);if(!m||m[1].toLowerCase()!==slug())return null;
     var n=isNaN(+m[2])?m[2]:+m[2];return window.FL_PAGE.has(n)?n:null}
   function clean(){return location.pathname+location.search}
@@ -147,7 +147,7 @@
       $('.fl-print',row).onclick=function(){var n=P.cur();if(n!=null)sheet(n)};
     }
     if(dlg){new MutationObserver(function(){
-      if(dlg.open){var n=P.cur();if(n!=null&&location.hash!==hashFor(n))history.replaceState(null,'',hashFor(n))}
+      if(dlg.open){var n=P.cur();if(n!=null&&location.hash.toLowerCase()!==hashFor(n).toLowerCase())history.replaceState(null,'',hashFor(n))}
       else if(fromHash()!=null)history.replaceState(null,'',clean());
     }).observe(dlg,{attributes:true,attributeFilter:['open']})}
     var go=function(){var n=fromHash();if(n!=null)P.open(n)};
