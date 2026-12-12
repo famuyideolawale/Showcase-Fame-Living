@@ -1342,8 +1342,7 @@ function openUnit(n){
   document.getElementById('d-specs').innerHTML=[['Bedrooms',u.beds],['Shower room','1'],['Internal area',`${u.area} m² · ${u.sqft} sq ft`],['Floor',FLOORNAME[u.floor]],['Aspect',u.aspect],['Lift and stairs','Lift + Stair A; Stair B escape']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
   const rs=[...u.rooms].sort((a,b)=>ROOMORDER.indexOf(a.name)-ROOMORDER.indexOf(b.name));
   document.getElementById('d-rooms').innerHTML=rs.map(r=>`<li><span>${r.name}</span><span>${r.stated?r.stated+' m²':''}</span></li>`).join('');
-  const stated=u.pos<=2;
-  document.getElementById('d-src').textContent=(stated?`Flat area ${u.area} m² as stated on the architect's drawing.`:`Flat area measured from the architect's drawing (approx.).`)+(u.floor===4?' Fourth-floor layout shown as typical until its drawing is received.':'');
+  document.getElementById('d-src').textContent=`Flat area ${u.area} m² as stated on the architect's ${u.floor===4?'fourth':'first'}-floor plan (LAS26001 Rev A).`+(u.floor===4?' The fourth floor sits in the mansard roof, so some walls slope.':u.floor>1?' Floors 1 to 3 share the same layout.':'');
   syncFavBtn();sub='clean';setTab('plan');
   if(bv)bv.paused=true;
   if(!dlg.open)dlg.showModal();
@@ -1380,7 +1379,7 @@ function setTab(t){
       h.insertAdjacentHTML('beforeend',`<span class="v3-badge">Walk-through · Flat ${u.name} · ${FLOORNAME[u.floor]} floor views</span><span class="v3-hint">Drag to look · tap the floor to walk · WASD keys</span>`);
       const bar=document.createElement('div');bar.className='v3-rooms';
       const order=viewer.rooms.map((r,i)=>[r,i]).sort((a,b)=>ROOMORDER.indexOf(a[0].name)-ROOMORDER.indexOf(b[0].name));
-      order.forEach(([r,i])=>{const b=document.createElement('button');b.type='button';b.textContent=r.name;b.setAttribute('aria-pressed',r.name==='Hall'?'true':'false');
+      order.forEach(([r,i])=>{const b=document.createElement('button');b.type='button';b.textContent=r.name;b.setAttribute('aria-pressed',r.name===(viewer.rooms.some(q=>q.name==='Lounge')?'Lounge':'Hall')?'true':'false');
         b.onclick=()=>{viewer.goRoom(i);bar.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))};bar.appendChild(b)});
       h.appendChild(bar);sy=spinButton(h,()=>viewer);
       if(a.tour){h.insertAdjacentHTML('beforeend',`<a class="v3-fs" href="${a.tour}" target="_blank" rel="noopener">Open 360° tour</a>`)}

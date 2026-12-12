@@ -146,7 +146,8 @@
       best = Math.min(best, Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz)); }
     return best;
   }
-  function slopeTop(x, z) { return EAVE + (TOPY - EAVE) * Math.min(1, Math.max(0, edgeDist(x, z) - .05) / 1.1) - .04; }
+  const MIN = .4;   // mansard inset: the LAS elevations show a near-upright slate face
+  function slopeTop(x, z) { return EAVE + (TOPY - EAVE) * Math.min(1, Math.max(0, edgeDist(x, z) - .05) / MIN) - .04; }
   function capRect(b, r, y0, y1) {          // split a rect into short pieces, each no higher than the roof above it
     if (!M.outline) { b.rect(r, y0, y1); return; }
     const along = (r[2] - r[0]) >= (r[3] - r[1]), L = along ? r[2] - r[0] : r[3] - r[1], n = Math.max(1, Math.ceil(L / .25));
@@ -492,7 +493,7 @@
     return new THREE.Mesh(g, mat);
   }
   function roof(mats, inside) {
-    const g = new THREE.Group(), P = M.outline, n = P.length, IN = 1.1;
+    const g = new THREE.Group(), P = M.outline, n = P.length, IN = MIN;
     // inset per edge: 0 on the gable front of the wing (edge 0)
     const d = P.map((_, i) => i === 0 ? 0 : IN);
     let area = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
@@ -501,7 +502,7 @@
     const Q = P.map((a, i) => { const j = (i - 1 + n) % n; return [a[0] + nrm[j][0] * d[j] + nrm[i][0] * d[i], a[1] + nrm[j][1] * d[j] + nrm[i][1] * d[i]]; });
     const quads = [];
     for (let i = 0; i < n; i++) { const k = (i + 1) % n; quads.push([[P[i][0], EAVE, P[i][1]], [P[k][0], EAVE, P[k][1]], [Q[k][0], TOPY, Q[k][1]], [Q[i][0], TOPY, Q[i][1]]]); }
-    g.add(quadMesh(quads, mats.slate));
+    if (!inside) g.add(quadMesh(quads, mats.slate));
     const sh = new THREE.Shape(Q.map(q => new THREE.Vector2(q[0] - CX, -(q[1] - CZ))));
     const top = new THREE.Mesh(new THREE.ShapeGeometry(sh), mats.lead); top.rotation.x = -Math.PI / 2; top.position.y = TOPY; g.add(top);
     // eaves cornice
@@ -509,27 +510,45 @@
     for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], o = .14, x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]);
       cn.add(x0 - (x0 === x1 ? o : 0) - .05, EAVE - .18, z0 - (z0 === z1 ? o : 0) - .05, x1 + (x0 === x1 ? o : 0) + .05, EAVE, z1 + (z0 === z1 ? o : 0) + .05); }
     g.add(cn.mesh(mats.ext));
-    if (inside) return g;
-    // dormers and rooflights at the fourth-floor windows
+    // windows set in the slate face at every fourth-floor window (front, sides and rear, per LAS26001 elevations)
     const T = LV(4), db = new Boxes(), dc = new Boxes(), dg = new Boxes(), df = new Boxes(), rl = [];
     const edgeOf = (cx, cz) => { let best = -1, bd = .9; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n];
       const t = Math.max(0, Math.min(1, ((cx - a[0]) * (b[0] - a[0]) + (cz - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1)));
       const dd = Math.hypot(cx - (a[0] + t * (b[0] - a[0])), cz - (a[1] + t * (b[1] - a[1]))); if (dd < bd) { bd = dd; best = i; } } return best; };
     const zMax = Math.max(...P.map(p => p[1]));
+    if (inside) {   // walk-through: plastered inner face of the mansard with the window openings
+      const wl = new Boxes(), gl = new Boxes(), fr = new Boxes(), byE = P.map(() => []), y0 = EAVE + .25, y1 = EAVE + 2.15;
+      T.win.forEach(w => { const e = edgeOf((w[0] + w[2]) / 2, (w[1] + w[3]) / 2); if (e < 0) return;
+        byE[e].push(Math.abs(nrm[e][1]) > .5 ? [w[0] - .1, w[2] + .1] : [w[1] - .1, w[3] + .1]); });
+      for (let i = 0; i < n; i++) {
+        const a = P[i], b = P[(i + 1) % n], along = Math.abs(a[1] - b[1]) < 1e-6, nn = along ? nrm[i][1] : nrm[i][0];
+        const pl = (along ? a[1] : a[0]) + nn * (d[i] + .1), lo = Math.min(along ? a[0] : a[1], along ? b[0] : b[1]) - .6, hi = Math.max(along ? a[0] : a[1], along ? b[0] : b[1]) + .6;
+        const rr = (u0, u1, t0, t1) => along ? [u0, pl + t0, u1, pl + t1] : [pl + t0, u0, pl + t1, u1];
+        let cur = lo; byE[i].sort((p, q) => p[0] - q[0]).forEach(([s0, s1]) => {
+          wl.rect(rr(cur, s0, -.06, .06), EAVE - .3, TOPY); wl.rect(rr(s0, s1, -.06, .06), EAVE - .3, y0); wl.rect(rr(s0, s1, -.06, .06), y1, TOPY);
+          gl.rect(rr(s0, s1, -.01, .01), y0, y1);
+          fr.rect(rr(s0, s1, -.04, .04), y0, y0 + .06); fr.rect(rr(s0, s1, -.04, .04), y1 - .06, y1);
+          fr.rect(rr(s0, s0 + .06, -.04, .04), y0, y1); fr.rect(rr(s1 - .06, s1, -.04, .04), y0, y1); fr.rect(rr((s0 + s1) / 2 - .03, (s0 + s1) / 2 + .03, -.04, .04), y0, y1);
+          cur = s1; });
+        wl.rect(rr(cur, hi, -.06, .06), EAVE - .3, TOPY);
+      }
+      [[wl, mats.ext], [gl, mats.glass], [fr, mats.winframe]].forEach(([b, m]) => { const me = b.mesh(m); if (me) g.add(me); });
+      return g;
+    }
     T.win.forEach(w => {
       const cx = (w[0] + w[2]) / 2, cz = (w[1] + w[3]) / 2, e = edgeOf(cx, cz); if (e <= 0) return;
       const [nx, nz] = nrm[e], along = Math.abs(nz) > .5, half = (along ? w[2] - w[0] : w[3] - w[1]) / 2 + .1;
       const a = P[e], face = along ? a[1] : a[0];               // wall line
       const rear = along && Math.abs(face - zMax) < .6 || (along && nz < 0 && face > 19);
       const y0 = EAVE + .25, y1 = EAVE + 2.15;
-      if (rear) {   // rooflight flush with the slope
-        rl.push({ cx, cz, nx, nz, half }); return;
-      }
-      const f0 = face + (along ? nz : nx) * .15, f1 = face + (along ? nz : nx) * 1.35;
+      const f0 = face - (along ? nz : nx) * .06, f1 = face + (along ? nz : nx) * (IN + .12);
       const r = along ? [cx - half - .12, Math.min(f0, f1), cx + half + .12, Math.max(f0, f1)] : [Math.min(f0, f1), cz - half - .12, Math.max(f0, f1), cz + half + .12];
       db.rect(r, y0, y1 + .2);                                              // dormer body (slate cheeks)
       const fr = along ? [cx - half - .12, f0 - .06, cx + half + .12, f0 + .06] : [f0 - .06, cz - half - .12, f0 + .06, cz + half + .12];
-      dc.rect(fr, y0, y1 + .3);                                             // stone surround
+      { const t = .12, [a0, b0, a1, b1] = fr;                               // stone surround: a border, so the glass reads as glass
+        dc.rect(fr, y1 + .05, y1 + .3); dc.rect(fr, y0 - .05, y0 + .07);
+        dc.rect(along ? [a0, b0, a0 + t, b1] : [a0, b0, a1, b0 + t], y0, y1 + .3); dc.rect(along ? [a1 - t, b0, a1, b1] : [a0, b1 - t, a1, b1], y0, y1 + .3);
+        dg.rect(along ? [a0 + t, b0 + .02, a1 - t, b0 + .03] : [a0 + .02, b0 + t, a0 + .03, b1 - t], y0 + .07, y1 + .05); }
       const gl = along ? [cx - half + .06, f0 - .08, cx + half - .06, f0 - .07] : [f0 - .08, cz - half + .06, f0 - .07, cz + half - .06];
       dg.rect(gl, y0 + .12, y1 - .05);
       const fm = along ? [cx - half + .03, f0 - .1, cx + half - .03, f0 - .06] : [f0 - .1, cz - half + .03, f0 - .06, cz + half - .03];
@@ -726,9 +745,12 @@
       this.floorPlane = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ visible: false }));
       this.floorPlane.rotation.x = -Math.PI / 2; this.floorPlane.position.y = L * H; sc.add(this.floorPlane);
       this.buildGrid();
-      const start = rooms.find(r => r.name === 'Hall') || rooms[0], [sx, sz] = this.nearestFree(start.x, start.z);
+      // start in the lounge, looking across the room (the hall start used to face an open door leaf)
+      const start = rooms.find(r => r.name === 'Lounge') || rooms.find(r => r.name === 'Hall') || rooms[0];
+      let [sx, sz] = this.nearestFree(start.x, start.z); const sy = start.name === 'Hall' ? this.bestYaw(sx, sz) : this.viewYaw(sx, sz);
+      for (let d = 0; d < 1.6; d += .1) { if (this.blocked(sx + Math.sin(sy) * .1, sz + Math.cos(sy) * .1, .3)) break; sx += Math.sin(sy) * .1; sz += Math.cos(sy) * .1; }
       this.pos3 = new THREE.Vector3(sx - CX, this.eyeY, sz - CZ); this.goal = this.pos3.clone();
-      this.yaw = this.bestYaw(sx, sz); this.cam.position.copy(this.pos3);
+      this.yaw = sy; this.pitch = -.05; this.cam.position.copy(this.pos3);
       this.fadeEl = document.createElement('div'); this.fadeEl.className = 'v3-fade'; host.appendChild(this.fadeEl);
     }
   };
