@@ -80,6 +80,23 @@
 
   /* ---------------- materials ---------------- */
   const std = (c, o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: .88, metalness: 0 }, o || {})); m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); return m; };
+  /* each flat's kitchen, from the kitchen designs (December 2026): base units, wall units, worktop, splashback, island */
+  const KC = { oak: '#c8955c', walnut: '#5b3b2a', navy: '#2f4560', sage: '#b3c6ae', mint: '#b4cbc3', charcoal: '#3e4348', cream: '#ece6da',
+    greige: '#ddd3c6', taupe: '#cbbfb1', white: '#f3f2ef', marble: '#efedea', oakTop: '#b98a55', splash: '#f1efeb', darkMarble: '#3c5461' };
+  const K = (base, wall, top, island, islandTop, splash) => ({ base: KC[base], wall: KC[wall || base], top: KC[top], island: island && KC[island], islandTop: island && KC[islandTop || top], splash: KC[splash || 'splash'] });
+  const KITCHENS = {
+    '1A': K('oak', 'cream', 'marble'), '1B': K('oak', 'navy', 'marble'), '1C': K('cream', 'cream', 'marble'), '1D': K('mint', 'mint', 'oakTop', 0, 0, 'darkMarble'),
+    '1E': K('greige', 'greige', 'oakTop'), '1F': K('charcoal', 'charcoal', 'marble', 'charcoal'), '1G': K('greige', 'greige', 'marble', 'greige'),
+    '2A': K('navy', 'navy', 'marble'), '2B': K('white', 'white', 'marble'), '2C': K('walnut', 'greige', 'marble'), '2D': K('oak', 'oak', 'oakTop'),
+    '2E': K('charcoal', 'charcoal', 'oakTop'), '2F': K('sage', 'sage', 'marble', 'sage'), '2G': K('taupe', 'taupe', 'marble', 'taupe', 'oakTop'),
+    '3A': K('greige', 'greige', 'oakTop'), '3B': K('oak', 'oak', 'marble'), '3C': K('oak', 'navy', 'marble'), '3D': K('sage', 'sage', 'oakTop'),
+    '3E': K('white', 'white', 'oakTop'), '3F': K('walnut', 'walnut', 'marble', 'walnut'), '3G': K('charcoal', 'charcoal', 'marble', 'charcoal'),
+    '4A': K('cream', 'cream', 'oakTop'), '4B': K('greige', 'greige', 'marble'), '4C': K('taupe', 'taupe', 'marble'), '4D': K('oak', 'cream', 'marble'),
+    '4E': K('oak', 'navy', 'oakTop'), '4F': K('walnut', 'cream', 'marble', 'walnut'), '4G': K('white', 'white', 'marble', 'white')
+  };
+  const kitchenOf = (L, pos) => KITCHENS[L + 'ABCDEFG'[pos - 1]] || KITCHENS['4A'];
+  // one material per colour, made on first use
+  const kmat = (mats, hex, o) => { const k = 'k' + hex + (o ? 'g' : ''); if (!mats[k]) mats[k] = std(hex, o || { roughness: .5 }); return k; };
   function makeMats() {
     return {
       ext: std('#ffffff', { map: graniteTex() }), brick: std('#ffffff', { map: brickTex() }), plaster: std('#e6e1d9'), sill: std('#dcd2c3'),
@@ -90,7 +107,7 @@
       frame: std('#3b4148', { roughness: .5 }), leaf: std('#cfae84', { roughness: .6 }), fireLeaf: std('#a77d52', { roughness: .6 }),
       unit: std('#2f4c57', { roughness: .55 }), top: std('#9a6a3c', { roughness: .5 }), black: std('#16191c', { roughness: .3 }),
       steel: std('#b9c0c5', { roughness: .3, metalness: .6 }), white: std('#f8f7f4', { roughness: .35 }),
-      sofa: std('#2f6f7a'), linen: std('#eeeae3'), throw: std('#c2601a'), furnWood: std('#4a2c22', { roughness: .7 }),
+      sofa: std('#2f6f7a'), furnWoodLight: std('#c49a6c', { roughness: .6 }), linen: std('#eeeae3'), throw: std('#c2601a'), furnWood: std('#4a2c22', { roughness: .7 }),
       chair: std('#2e3338', { roughness: .6 }), rug: std('#cbc3b6'), refuge: std('#2f6fb3', { roughness: .6 }),
       liftDoor: std('#aab2b8', { roughness: .3, metalness: .7 }), liftCar: std('#7d868d', { roughness: .4, metalness: .5 }),
       stair: std('#bfb7ab'), rail: std('#2a2f34', { roughness: .4, metalness: .4 }),
@@ -350,16 +367,27 @@
       const m = new THREE.Mesh(new THREE.BoxGeometry(len, 2.04, t), len > .86 ? mats.fireLeaf : mats.leaf);
       m.position.set((hx + ex) / 2 - CX, y + 1.02, (hz + ez) / 2 - CZ); m.rotation.y = -Math.atan2(dz, dx); grp.add(m);
     });
-    // kitchens
+    // kitchens: each flat in its own design (base units, worktop, splashback, wall units, handles)
     T.tops.forEach(k => {
-      const r = k.b; b('unit').rect(r, y, y + .86); b('top').rect([r[0] - .01, r[1] - .01, r[2] + .01, r[3] + .01], y + .86, y + .9);
-      const back = .35; let wu;
-      if (k.wall === 0) wu = [r[0], r[1], r[2], r[1] + back]; else if (k.wall === 2) wu = [r[0], r[3] - back, r[2], r[3]];
-      else if (k.wall === 1) wu = [r[2] - back, r[1], r[2], r[3]]; else wu = [r[0], r[1], r[0] + back, r[3]];
-      b('unit').rect(wu, y + 1.45, y + 2.15);
+      const r = k.b, KS = L >= 1 ? kitchenOf(L, k.flat) : null;
+      const kb = KS ? kmat(mats, KS.base) : 'unit', kw = KS ? kmat(mats, KS.wall) : 'unit', kt = KS ? kmat(mats, KS.top, { roughness: .35 }) : 'top';
+      const plinth = k.wall === 0 ? [r[0], r[1], r[2], r[3] - .07] : k.wall === 2 ? [r[0], r[1] + .07, r[2], r[3]] : k.wall === 1 ? [r[0] + .07, r[1], r[2], r[3]] : [r[0], r[1], r[2] - .07, r[3]];   // toe-kick set back from the doors
+      b('black').rect(plinth, y, y + .1); b(kb).rect(r, y + .1, y + .86); b(kt).rect([r[0] - .01, r[1] - .01, r[2] + .01, r[3] + .01], y + .86, y + .9);
+      const back = .35, sp = .02; let wu, sb;
+      if (k.wall === 0) { wu = [r[0], r[1], r[2], r[1] + back]; sb = [r[0], r[1], r[2], r[1] + sp]; }
+      else if (k.wall === 2) { wu = [r[0], r[3] - back, r[2], r[3]]; sb = [r[0], r[3] - sp, r[2], r[3]]; }
+      else if (k.wall === 1) { wu = [r[2] - back, r[1], r[2], r[3]]; sb = [r[2] - sp, r[1], r[2], r[3]]; }
+      else { wu = [r[0], r[1], r[0] + back, r[3]]; sb = [r[0], r[1], r[0] + sp, r[3]]; }
+      b(KS ? kmat(mats, KS.splash, { roughness: .3 }) : 'white').rect(sb, y + .9, y + 1.45);
+      b(kw).rect(wu, y + 1.45, y + 2.15);
+      // bar handles along the door fronts
+      const along = k.wall === 0 || k.wall === 2, f = k.wall === 0 ? r[3] : k.wall === 2 ? r[1] : k.wall === 1 ? r[0] : r[2], fw = k.wall === 0 ? wu[3] : k.wall === 2 ? wu[1] : k.wall === 1 ? wu[0] : wu[2];
+      const n0 = along ? r[0] : r[1], n1 = along ? r[2] : r[3], cnt = Math.max(1, Math.round((n1 - n0) / .6)), dsg = (k.wall === 0 || k.wall === 3) ? 1 : -1;
+      for (let i = 0; i < cnt; i++) { const c = n0 + (i + .5) * (n1 - n0) / cnt, h0 = c - .12, h1 = c + .12;
+        [[f, y + .74, y + .76], [fw, y + 1.5, y + 1.52]].forEach(([ff, a0, a1]) => b('black').rect(along ? [h0, Math.min(ff, ff + dsg * .025), h1, Math.max(ff, ff + dsg * .025)] : [Math.min(ff, ff + dsg * .025), h0, Math.max(ff, ff + dsg * .025), h1], a0, a1)); }
     });
     T.fix.forEach(f => fixture(f, y, b));
-    T.furn.forEach(f => furniture(f, y, b));
+    T.furn.forEach(f => furniture(f, y, b, L, mats));
     T.ward.forEach(r => b('ward').rect(r, y, y + 2.2));
   }
   // r: side of the nearest wall (0:-z, 1:+x, 2:+z, 3:-x)
@@ -395,8 +423,22 @@
       b('steel').rect([R[0] - .05, R[1] - .02, R[2] + .05, R[3] + .02], y + .9, y + .908);
     }
   }
-  function furniture(f, y, b) {
+  function furniture(f, y, b, L, mats) {
     const R = bbox(f), t = f.t;
+    if (t === 'island') {   // kitchen island of the F and G flats, in that flat's design
+      const KS = kitchenOf(L, f.flat);
+      b('black').rect([R[0] + .05, R[1] + .05, R[2] - .05, R[3] - .05], y, y + .1);
+      b(kmat(mats, KS.island || KS.base)).rect(R, y + .1, y + .87);
+      const ov = .25;   // worktop overhangs on the stool side for knee room
+      b(kmat(mats, KS.islandTop || KS.top, { roughness: .35 })).rect([R[0] - (f.r === 3 ? ov : .03), R[1] - .03, R[2] + (f.r === 1 ? ov : .03), R[3] + .03], y + .87, y + .91);
+      return;
+    }
+    if (t === 'stool') {    // bar stool: black seat on oak legs
+      const cx = f.x, cz = f.z;
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, c]) => b('furnWoodLight').rect([cx + a * .12 - .02, cz + c * .12 - .02, cx + a * .12 + .02, cz + c * .12 + .02], y, y + .62));
+      b('black').rect([cx - .17, cz - .17, cx + .17, cz + .17], y + .62, y + .68); b('steel').rect([cx - .13, cz - .13, cx + .13, cz + .13], y + .25, y + .27);
+      return;
+    }
     if (t === 'bed2' || t === 'bed1') {
       b('furnWood').rect(R, y + .05, y + .3); b('linen').rect([R[0] + .02, R[1] + .02, R[2] - .02, R[3] - .02], y + .3, y + .52);
       b('furnWood').rect(sideRect(f, .07), y + .05, y + 1.05);

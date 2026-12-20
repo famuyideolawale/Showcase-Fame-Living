@@ -282,6 +282,7 @@ dialog.unit::backdrop{background:rgba(8,16,22,.6)}
 .media .drawing{position:absolute;inset:0;overflow:auto;background:#fff}
 .media .drawing img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
 .media .drawing.zoom img{width:auto;height:auto;max-width:none;cursor:zoom-out}
+.media .drawing.kitchen{background:#0e1418}.media .drawing.kitchen img{object-fit:cover}.media .drawing.kitchen.zoom img{width:100%;height:100%;object-fit:contain}
 .media .cap{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;font-size:.8rem;font-weight:600;background:color-mix(in srgb,var(--paper) 88%,transparent)}
 .subtabs{display:flex;gap:6px;margin:-4px 0 10px}
 .subtabs button{border:1px solid var(--line);background:var(--bg);padding:5px 10px;border-radius:3px;font-size:.82rem;font-weight:600;cursor:pointer}
@@ -617,15 +618,16 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
       </div>
       </div>
       <div class="slide">
-        <div class="ba" data-set="1F">
-          <figure class="shot"><img src="img/flat-1f-lounge.jpg" alt="Interior design for flat 1F: open-plan lounge with two blue sofas, a rug and coffee table, windows on two walls, a cream kitchen with an island and three stools" loading="lazy"><figcaption>Flat 1F lounge and kitchen</figcaption></figure>
-          <figure class="shot"><img src="img/flat-1f-above.jpg" alt="Flat 1F living room from above: kitchen run along one wall, island with stools, sofas round a rug, five windows" loading="lazy"><figcaption>Flat 1F from above</figcaption></figure>
+        <div class="ba" data-set="two">
+          <figure class="shot"><img src="img/kitchens/flat-2f.jpg" alt="Kitchen design for flat 2F: sage green units, white marble-effect worktops and a sage island" loading="lazy"><figcaption>Flat 2F · sage with an island</figcaption></figure>
+          <figure class="shot"><img src="img/kitchens/flat-3f.jpg" alt="Kitchen design for flat 3F: walnut units, white marble-effect worktops and a walnut island" loading="lazy"><figcaption>Flat 3F · walnut with an island</figcaption></figure>
         </div>
-        <div class="ba" data-set="1C" hidden>
-          <figure class="shot"><img src="img/flat-1c-kitchen.jpg" alt="Interior design for flat 1C: teal kitchen units with oak worktops, a black hob, oven and sink, light oak flooring and a white door" loading="lazy"><figcaption>Flat 1C kitchen</figcaption></figure>
-          <figure class="shot"><img src="img/flat-1c-lounge.jpg" alt="Interior design for flat 1C: open-plan lounge with a teal corner sofa, dark wood dining table and the kitchen beyond" loading="lazy"><figcaption>Flat 1C lounge and dining</figcaption></figure>
+        <div class="ba" data-set="one" hidden>
+          <figure class="shot"><img src="img/kitchens/flat-1b.jpg" alt="Kitchen design for flat 1B: navy wall units over oak base units with white worktops" loading="lazy"><figcaption>Flat 1B · navy and oak</figcaption></figure>
+          <figure class="shot"><img src="img/kitchens/flat-1d.jpg" alt="Kitchen design for flat 1D: mint green units, oak worktops and a dark marble splashback" loading="lazy"><figcaption>Flat 1D · mint and oak</figcaption></figure>
         </div>
-        <div class="legend in-sets"><span class="seg" role="group" aria-label="Choose a flat"><button type="button" data-v="1F" aria-pressed="true">Flat 1F · two-bed</button><button type="button" data-v="1C" aria-pressed="false">Flat 1C · one-bed</button></span><span>Interior design visuals. Finishes are indicative.</span></div>
+        <div class="legend in-sets"><span class="seg" role="group" aria-label="Choose a flat type"><button type="button" data-v="two" aria-pressed="true">Two-bed kitchens</button><button type="button" data-v="one" aria-pressed="false">One-bed kitchens</button></span><span>Every flat has its own kitchen design: open any flat and choose Kitchen.</span></div>
+      </div>
       </div>
       </div>
       </div>
@@ -954,6 +956,7 @@ footer .foot-theme{flex:0 0 auto;padding:5px 12px 5px 9px;font-size:.78rem}
     <div>
       <div class="tabs" role="tablist">
         <button type="button" role="tab" data-tab="plan" aria-selected="true">Floor plan</button>
+        <button type="button" role="tab" data-tab="kitchen" aria-selected="false" id="d-ktab">Kitchen</button>
         <button type="button" role="tab" data-tab="model" aria-selected="false">3D model</button>
         <button type="button" role="tab" data-tab="tour" aria-selected="false">Virtual tour</button>
         <button type="button" role="tab" data-tab="where" aria-selected="false">Where in the building</button>
@@ -1362,6 +1365,8 @@ function openUnit(n){
 /* shared features (assets/common.js): links to one home, printable sheet, summary, structured data */
 window.FL_PAGE={word:'Flat',project:'Cromarty House',open:k=>openUnit(unitOf(k)),cur:()=>current,has:k=>unitOf(k)!=null,plan:n=>planSVG(mkSVG(),{pos:byN[n].pos,labels:true,floor:byN[n].floor}).outerHTML,id:n=>byN[n].name,units:()=>units,ld:()=>({'@context':'https://schema.org','@type':'ApartmentComplex',name:'Cromarty House',url:location.origin+location.pathname,image:new URL('og-image.jpg',location.href).href,address:{'@type':'PostalAddress',streetAddress:'67–72 Regent Quay',addressLocality:'Aberdeen',postalCode:'AB11 5AR',addressCountry:'GB'},geo:{'@type':'GeoCoordinates',latitude:57.146763,longitude:-2.08842},numberOfAccommodationUnits:units.length,numberOfAvailableAccommodationUnits:units.filter(u=>u.status==='Available').length,provider:{'@type':'Organization',name:'Fame Living Ltd',url:'https://fameliving.co.uk/',email:'info@fameliving.co.uk',telephone:'+44 1224 600160'},...(units.some(u=>u.price)?{offers:{'@type':'AggregateOffer',priceCurrency:'GBP',lowPrice:Math.min(...units.filter(u=>u.price).map(u=>u.price)),highPrice:Math.max(...units.filter(u=>u.price).map(u=>u.price)),offerCount:units.filter(u=>u.status==='Available').length}}:{})})};
 function syncFavBtn(){document.getElementById('d-fav').textContent=favs.has(current)?'Saved ♥ · remove':'Save to favourites'}
+/* kitchen designs, one per flat (img/kitchens); 4A's design is still to come */
+const KITCHEN_IMG=new Set('1A 1B 1C 1D 1E 1F 1G 2A 2B 2C 2D 2E 2F 2G 3A 3B 3C 3D 3E 3F 3G 4B 4C 4D 4E 4F 4G'.split(' '));
 function setTab(t){
   if(maxHost&&maxHost!==bview)setMax(maxHost,false);
   tab=t;const u=byN[current];stopViewer();
@@ -1370,7 +1375,11 @@ function setTab(t){
   subEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===sub?'true':'false'));
   const m=document.getElementById('d-media');m.innerHTML='';
   const a=ASSETS[u.pos]||{renders:[],tour:''};
-  if(t==='plan'){
+  document.getElementById('d-ktab').hidden=!KITCHEN_IMG.has(u.name);
+  if(t==='kitchen'&&KITCHEN_IMG.has(u.name)){
+    m.innerHTML=`<div class="drawing kitchen"><img src="img/kitchens/flat-${u.name.toLowerCase()}.jpg" alt="Kitchen design for flat ${u.name}"></div><div class="cap">Kitchen design for flat ${u.name}${u.pos>=6?', with an island and bar stools':''}. Colours and finishes as designed for this flat; appliances, accessories and the view are indicative. Tap to enlarge.</div>`;
+    const d=m.querySelector('.drawing');d.addEventListener('click',()=>d.classList.toggle('zoom'));track('open_kitchen',{flat:u.n});
+  }else if(t==='plan'){
     if(sub==='drawing'){const key=u.floor===4&&u.pos===1?'4a':LET[u.pos-1].toLowerCase();m.innerHTML=`<div class="drawing"><img src="plans/flat-${key}.jpg" alt="Architect's warrant drawing for flat ${u.name}"></div><div class="cap">Architect's warrant drawing (LAS26001 Rev A). ${u.floor===4?'Fourth floor':'First floor; floors 2 and 3 are the same'}. Tap to zoom.</div>`;
       const d=m.querySelector('.drawing');d.addEventListener('click',()=>d.classList.toggle('zoom'))}
     else m.appendChild(planSVG(mkSVG(),{pos:u.pos,labels:true,floor:u.floor}));
