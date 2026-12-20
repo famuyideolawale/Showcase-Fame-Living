@@ -29,6 +29,7 @@
     ];
     for (const [nn, q] of F) {
       for (const c of q) { this.p.push(c[0], c[1], c[2]); this.n.push(nn[0], nn[1], nn[2]); this.u.push(nn[0] ? c[2] + CZ : c[0] + CX, nn[1] ? c[2] + CZ : c[1]); }
+      if (this.cur) { if (!this.c) this.c = []; for (let j = 0; j < 4; j++) this.c.push(this.cur[0], this.cur[1], this.cur[2]); }
       const v = this.v, ix = this.cls ? this.ig[this.cls(nn, q)] : this.i; ix.push(v, v + 1, v + 2, v, v + 2, v + 3); this.v += 4;
     }
   };
@@ -39,6 +40,7 @@
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
+    if (this.c) g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     let idx = this.i;
     if (this.cls) { idx = []; this.ig.forEach((a, k) => { if (a.length) g.addGroup(idx.length, a.length, k); idx = idx.concat(a); }); if (!Array.isArray(mat)) g.clearGroups(); }
     g.setIndex(this.v > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
@@ -96,7 +98,10 @@
   };
   const kitchenOf = (L, pos) => KITCHENS[L + 'ABCDEFG'[pos - 1]] || KITCHENS['4A'];
   // one material per colour, made on first use
-  const kmat = (mats, hex, o) => { const k = 'k' + hex + (o ? 'g' : ''); if (!mats[k]) mats[k] = std(hex, o || { roughness: .5 }); return k; };
+  // all kitchen colours go into one vertex-coloured mesh per level (two: matt and gloss), so 27 designs cost two draw calls
+  const KCUR = {}, KLIN = {};
+  const kmat = (mats, hex, o) => { const k = o ? 'kcolG' : 'kcol'; KCUR[k] = hex; return k; };
+  const klin = hex => KLIN[hex] || (KLIN[hex] = (c => [c.r, c.g, c.b])(new THREE.Color(hex).convertSRGBToLinear()));
   function makeMats() {
     return {
       ext: std('#ffffff', { map: graniteTex() }), brick: std('#ffffff', { map: brickTex() }), plaster: std('#e6e1d9'), sill: std('#dcd2c3'),
@@ -107,7 +112,7 @@
       frame: std('#3b4148', { roughness: .5 }), leaf: std('#cfae84', { roughness: .6 }), fireLeaf: std('#a77d52', { roughness: .6 }),
       unit: std('#2f4c57', { roughness: .55 }), top: std('#9a6a3c', { roughness: .5 }), black: std('#16191c', { roughness: .3 }),
       steel: std('#b9c0c5', { roughness: .3, metalness: .6 }), white: std('#f8f7f4', { roughness: .35 }),
-      sofa: std('#2f6f7a'), led: std('#fff3d6', { emissive: '#ffe6b3', emissiveIntensity: .9, roughness: .4 }), furnWoodLight: std('#c49a6c', { roughness: .6 }), linen: std('#eeeae3'), throw: std('#c2601a'), furnWood: std('#4a2c22', { roughness: .7 }),
+      sofa: std('#2f6f7a'), kcol: std('#ffffff', { vertexColors: true, roughness: .55 }), kcolG: std('#ffffff', { vertexColors: true, roughness: .32 }), led: std('#fff3d6', { emissive: '#ffe6b3', emissiveIntensity: .9, roughness: .4 }), furnWoodLight: std('#c49a6c', { roughness: .6 }), linen: std('#eeeae3'), throw: std('#c2601a'), furnWood: std('#4a2c22', { roughness: .7 }),
       chair: std('#2e3338', { roughness: .6 }), rug: std('#cbc3b6'), refuge: std('#2f6fb3', { roughness: .6 }),
       liftDoor: std('#aab2b8', { roughness: .3, metalness: .7 }), liftCar: std('#7d868d', { roughness: .4, metalness: .5 }),
       stair: std('#bfb7ab'), rail: std('#2a2f34', { roughness: .4, metalness: .4 }),
@@ -246,7 +251,7 @@
     const grp = new THREE.Group(); grp.userData.level = L;
     const y = L * H, key = levelKey(L);
     const top = L === 4 ? 4 * H + H : y + H;          // external walls run to the slab above
-    const B = {}; const b0 = k => (B[k] = B[k] || new Boxes(k === 'ext' && opt.facade !== false ? extClass : null));
+    const B = {}; const b0 = k => { const bx = (B[k] = B[k] || new Boxes(k === 'ext' && opt.facade !== false ? extClass : null)); if (k === 'kcol' || k === 'kcolG') bx.cur = klin(KCUR[k]); return bx; };
     const b = L === 4 && !opt.tour ? k => { const bx = b0(k); return { rect: (r, y0, y1) => capRect(bx, r, y0, y1), add: bx.add.bind(bx) }; } : b0;
     const D = key === 'typ' ? LV(L) : M[key];
     // slab with holes for stairs and lift
@@ -407,9 +412,9 @@
         b('black').rect(face(k, a0 + .04, a0 + .06, 0, .02), y + 1.25, y + 1.27);
       } else {                  // washer-dryer: white front with a round steel-rimmed door
         b('white').rect(face(k, a0 + .02, a1 - .02, -.02, .005), y + .1, y + .84);
-        const door = (rad, mat, t) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, t, 28), mats[mat]); m.rotation[ax === 0 ? 'x' : 'z'] = Math.PI / 2;
-          const o = f + sg * (.005 + t / 2); m.position.set((ax === 0 ? c : o) - CX, y + .44, (ax === 0 ? o : c) - CZ); grp.add(m); };
-        door(.2, 'steel', .03); door(.15, 'black', .04);
+        const door = (rad, mat, t) => { const s2 = rad * .42, yc = y + .44;   // octagon from three blocks
+          [[rad, s2], [s2, rad], [rad * .78, rad * .78]].forEach(([hw, hh]) => b(mat).rect(face(k, c - hw, c + hw, .005, .005 + t), yc - hh, yc + hh)); };
+        door(.2, 'steel', .025); door(.15, 'black', .035);
       }
     });
     T.fix.forEach(f => fixture(f, y, b));
@@ -773,7 +778,7 @@
     this.host = host; this.opts = opts = opts || {}; this.mode = opts.mode || 'building'; this.spin = opts.spin !== false;
     const W0 = host.clientWidth || 800, H0 = host.clientHeight || 500;
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); r.setSize(W0, H0); r.outputEncoding = THREE.sRGBEncoding;
+    this.dpr = Math.min(2, window.devicePixelRatio || 1); this.ft = 16.7; this.slowN = 0; r.setPixelRatio(this.dpr); r.setSize(W0, H0); r.outputEncoding = THREE.sRGBEncoding;
     host.appendChild(r.domElement); r.domElement.style.touchAction = 'none';
     r.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; if (opts.onLost) setTimeout(() => opts.onLost(), 50); }, false);
     const sc = this.scene = new THREE.Scene();
@@ -828,7 +833,7 @@
     this.idle = 0;
   };
   /* sun position over Aberdeen (57.15 N, 2.09 W) for a summer or winter day; plan north is +z, east is -x */
-  Viewer.prototype.setTime = function (hour, season) {
+  Viewer.prototype.setTime = function (hour, season) { this.dirty = true;
     this.hour = hour; this.season = season = season || this.season || 'summer';
     const N = season === 'winter' ? 355 : 172, lat = 57.147 * Math.PI / 180;
     const decl = 23.44 * Math.PI / 180 * Math.sin(2 * Math.PI * (284 + N) / 365);
@@ -861,7 +866,7 @@
     walnut: { wood: '#6e4a32', part: '#ede7dd', sep: '#e6dfd4', sofa: '#2f3b45', unit: '#2f3438', top: '#d8d2c8', furnWood: '#4a3224', throw: '#b08a4a' },
     scandi: { wood: '#dccaa9', part: '#fbfaf7', sep: '#f5f3ee', sofa: '#a7b0b3', unit: '#ffffff', top: '#c3c8cc', furnWood: '#c9ad85', throw: '#7d9a8a' }
   };
-  Viewer.prototype.setStyle = function (name) {
+  Viewer.prototype.setStyle = function (name) { this.dirty = true;
     const st = STYLES[name]; if (!st) return; this.styleName = name;
     for (const k in st) if (this.mats[k]) this.mats[k].color.set(st[k]).convertSRGBToLinear();
   };
@@ -918,7 +923,8 @@
       const c = new Boxes(); T.flatFloor[pos].forEach(r => c.rect(r, L * H + 2.7, L * H + 2.74));
       if (L === 4) sc.add(roof(mats, true));
       sc.add(c.mesh(std('#f1eee8', { side: THREE.DoubleSide, emissive: '#d9d4cc', emissiveIntensity: .45 })));
-      rooms.forEach(r => { const p = new THREE.PointLight(0xfff0dc, .32, 6.5, 1.8); p.position.set(r.x - CX, L * H + 2.4, r.z - CZ); sc.add(p); });
+      // three room lamps that follow the visitor to the nearest rooms (a lamp per room made every pixel work out 7 lights)
+      this.lamps = [0, 1, 2].map(() => { const p = new THREE.PointLight(0xfff0dc, .32, 6.5, 1.8); p.position.set(0, -50, 0); sc.add(p); return p; });
       const pano = new THREE.Mesh(new THREE.CylinderGeometry(160, 160, 120, 64, 1, true), new THREE.MeshBasicMaterial({ map: panoramaTex(), side: THREE.BackSide, fog: false }));
       pano.material.map.wrapS = THREE.RepeatWrapping; pano.material.map.repeat.x = -1; pano.position.y = L * H + 20 - (L - 1) * 3; sc.add(pano); this.pano = pano;
       sc.add(buildSite(mats));
@@ -1134,13 +1140,17 @@
     const o = this.flatAt(e);
     if (o && this.opts.onFlat) this.opts.onFlat(o.userData.flat);
   };
-  Viewer.prototype.resize = function () {
+  Viewer.prototype.resize = function () { this.dirty = true;
     const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return;
     this.renderer.setSize(w, h); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   };
-  Viewer.prototype.loop = function () {
+  Viewer.prototype.loop = function (now) {
     if (this.dead) return; this.raf = requestAnimationFrame(this.loop); if (this.paused || this.lost) return; this.idle++;
     const cam = this.cam;
+    // keep dragging smooth on any graphics chip: if frames come slowly while the view is moving, draw at a lower resolution
+    if (now && this.lastNow && this.drawnLast) { const dt = now - this.lastNow; if (dt < 250) this.ft = this.ft * .9 + dt * .1;
+      if (this.ft > 26 && this.dpr > 1) { if (++this.slowN > 20) { this.dpr = Math.max(1, this.dpr - .25); this.renderer.setPixelRatio(this.dpr); this.slowN = 0; this.ft = 16.7; } } else this.slowN = 0; }
+    this.lastNow = now;
     if (this.mode === 'tour') {
       const k = this.keys, sp = .055; let mx = 0, mz = 0;
       if (k['w'] || k['arrowup']) mz -= 1; if (k['s'] || k['arrowdown']) mz += 1; if (k['a']) mx -= 1; if (k['d']) mx += 1;
@@ -1163,6 +1173,14 @@
       if (this.yawGoal != null) { let dy = this.yawGoal - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); this.yaw += dy * .08; if (Math.abs(dy) < .002) this.yawGoal = null; }
       else if (this.idle > 300 && this.spin) this.yaw += .0012;
       cam.position.copy(this.pos3); cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+      if (this.lamps && this.rooms && (this.idle % 15 === 1 || !this.lampsSet)) {   // lamps in the three rooms nearest the visitor
+        const x = this.pos3.x + CX, z = this.pos3.z + CZ;
+        this.rooms.map(r => [r, Math.hypot(r.x - x, r.z - z)]).sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([r], i) => this.lamps[i].position.set(r.x - CX, this.L * H + 2.4, r.z - CZ));
+        this.lampsSet = true; this.dirty = true; }
+      // nothing moved: skip the redraw so the graphics chip is idle and ready when you drag
+      const sig = this.pos3.x.toFixed(3) + ',' + this.pos3.z.toFixed(3) + ',' + this.yaw.toFixed(4) + ',' + this.pitch.toFixed(4) + ',' + cam.aspect.toFixed(3);
+      if (sig === this.lastSig && !this.dirty && this.idle % 30 !== 0) { this.drawnLast = false; return; }
+      this.lastSig = sig; this.dirty = false;
     } else {
       if (this.targetGoal) { this.target.lerp(this.targetGoal, .08); if (this.target.distanceTo(this.targetGoal) < .01) this.targetGoal = null; }
       if (this.radGoal) { this.rad += (this.radGoal - this.rad) * .08; if (Math.abs(this.radGoal - this.rad) < .05) this.radGoal = null; }
@@ -1177,7 +1195,7 @@
         const showNb = window.CH_SURROUNDINGS !== false; nbs.forEach(n => { const b = n.userData.box; n.visible = showNb && !(b.containsPoint(cam.position) || (ray.intersectBox(b, hit) && hit.distanceTo(cam.position) < len)); }); }
       cam.lookAt(this.target);
     }
-    this.renderer.render(this.scene, cam);
+    this.renderer.render(this.scene, cam); this.drawnLast = true;
     if (!this.readyFired) { this.readyFired = true; if (this.opts.onReady) setTimeout(() => this.opts.onReady(), 0); }
     // labels: pinned to their 3D point, hidden when something solid is in front, and never stacked on each other
     if (this.anchors.length) this.updateLabels();
