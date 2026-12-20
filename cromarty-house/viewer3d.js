@@ -83,7 +83,7 @@
   /* each flat's kitchen, from the kitchen designs (December 2026): base units, wall units, worktop, splashback, island */
   const KC = { oak: '#c8955c', walnut: '#5b3b2a', navy: '#2f4560', sage: '#b3c6ae', mint: '#b4cbc3', charcoal: '#3e4348', cream: '#ece6da',
     greige: '#ddd3c6', taupe: '#cbbfb1', white: '#f3f2ef', marble: '#efedea', oakTop: '#b98a55', splash: '#f1efeb', darkMarble: '#3c5461' };
-  const K = (base, wall, top, island, islandTop, splash) => ({ base: KC[base], wall: KC[wall || base], top: KC[top], island: island && KC[island], islandTop: island && KC[islandTop || top], splash: KC[splash || 'splash'] });
+  const K = (base, wall, top, island, islandTop, splash, tall) => ({ base: KC[base], wall: KC[wall || base], top: KC[top], island: island && KC[island], islandTop: island && KC[islandTop || top], splash: KC[splash || 'splash'], tall: KC[tall || (base === 'oak' && wall === 'cream' ? 'cream' : base)] });
   const KITCHENS = {
     '1A': K('oak', 'cream', 'marble'), '1B': K('oak', 'navy', 'marble'), '1C': K('cream', 'cream', 'marble'), '1D': K('mint', 'mint', 'oakTop', 0, 0, 'darkMarble'),
     '1E': K('greige', 'greige', 'oakTop'), '1F': K('charcoal', 'charcoal', 'marble', 'charcoal'), '1G': K('greige', 'greige', 'marble', 'greige'),
@@ -107,7 +107,7 @@
       frame: std('#3b4148', { roughness: .5 }), leaf: std('#cfae84', { roughness: .6 }), fireLeaf: std('#a77d52', { roughness: .6 }),
       unit: std('#2f4c57', { roughness: .55 }), top: std('#9a6a3c', { roughness: .5 }), black: std('#16191c', { roughness: .3 }),
       steel: std('#b9c0c5', { roughness: .3, metalness: .6 }), white: std('#f8f7f4', { roughness: .35 }),
-      sofa: std('#2f6f7a'), furnWoodLight: std('#c49a6c', { roughness: .6 }), linen: std('#eeeae3'), throw: std('#c2601a'), furnWood: std('#4a2c22', { roughness: .7 }),
+      sofa: std('#2f6f7a'), led: std('#fff3d6', { emissive: '#ffe6b3', emissiveIntensity: .9, roughness: .4 }), furnWoodLight: std('#c49a6c', { roughness: .6 }), linen: std('#eeeae3'), throw: std('#c2601a'), furnWood: std('#4a2c22', { roughness: .7 }),
       chair: std('#2e3338', { roughness: .6 }), rug: std('#cbc3b6'), refuge: std('#2f6fb3', { roughness: .6 }),
       liftDoor: std('#aab2b8', { roughness: .3, metalness: .7 }), liftCar: std('#7d868d', { roughness: .4, metalness: .5 }),
       stair: std('#bfb7ab'), rail: std('#2a2f34', { roughness: .4, metalness: .4 }),
@@ -367,24 +367,50 @@
       const m = new THREE.Mesh(new THREE.BoxGeometry(len, 2.04, t), len > .86 ? mats.fireLeaf : mats.leaf);
       m.position.set((hx + ex) / 2 - CX, y + 1.02, (hz + ez) / 2 - CZ); m.rotation.y = -Math.atan2(dz, dx); grp.add(m);
     });
-    // kitchens: each flat in its own design (base units, worktop, splashback, wall units, handles)
+    // kitchens: layout from the architect's plans (runs, hob with oven below, sink, washer-dryer, fridge-freezer);
+    // colours and fittings from each flat's kitchen design
+    const frontOf = k => k.wall === 0 ? [k.b[3], 0, 1] : k.wall === 2 ? [k.b[1], 0, -1] : k.wall === 1 ? [k.b[0], 1, -1] : [k.b[2], 1, 1];   // [front line, along axis (0: x, 1: z), outward sign]
+    const face = (k, a0, a1, t0, t1) => { const [f, ax, sg] = frontOf(k), u0 = Math.min(f + sg * t0, f + sg * t1), u1 = Math.max(f + sg * t0, f + sg * t1); return ax === 0 ? [a0, u0, a1, u1] : [u0, a0, u1, a1]; };
+    const span = k => { const [, ax] = frontOf(k); return ax === 0 ? [k.b[0], k.b[2]] : [k.b[1], k.b[3]]; };
+    const KIT = T.kit || [];
+    const winOn = k => { const [a0, a1] = span(k), [, ax] = frontOf(k), back = k.wall === 0 ? k.b[1] : k.wall === 2 ? k.b[3] : k.wall === 1 ? k.b[2] : k.b[0];
+      return T.win.filter(w => (ax === 0 ? (w[1] - .5 < back && w[3] + .5 > back) : (w[0] - .5 < back && w[2] + .5 > back)) && (ax === 0 ? w[2] > a0 && w[0] < a1 : w[3] > a0 && w[1] < a1))
+        .map(w => ax === 0 ? [w[0] - .1, w[2] + .1] : [w[1] - .1, w[3] + .1]); };
     T.tops.forEach(k => {
       const r = k.b, KS = L >= 1 ? kitchenOf(L, k.flat) : null;
       const kb = KS ? kmat(mats, KS.base) : 'unit', kw = KS ? kmat(mats, KS.wall) : 'unit', kt = KS ? kmat(mats, KS.top, { roughness: .35 }) : 'top';
-      const plinth = k.wall === 0 ? [r[0], r[1], r[2], r[3] - .07] : k.wall === 2 ? [r[0], r[1] + .07, r[2], r[3]] : k.wall === 1 ? [r[0] + .07, r[1], r[2], r[3]] : [r[0], r[1], r[2] - .07, r[3]];   // toe-kick set back from the doors
-      b('black').rect(plinth, y, y + .1); b(kb).rect(r, y + .1, y + .86); b(kt).rect([r[0] - .01, r[1] - .01, r[2] + .01, r[3] + .01], y + .86, y + .9);
-      const back = .35, sp = .02; let wu, sb;
-      if (k.wall === 0) { wu = [r[0], r[1], r[2], r[1] + back]; sb = [r[0], r[1], r[2], r[1] + sp]; }
-      else if (k.wall === 2) { wu = [r[0], r[3] - back, r[2], r[3]]; sb = [r[0], r[3] - sp, r[2], r[3]]; }
-      else if (k.wall === 1) { wu = [r[2] - back, r[1], r[2], r[3]]; sb = [r[2] - sp, r[1], r[2], r[3]]; }
-      else { wu = [r[0], r[1], r[0] + back, r[3]]; sb = [r[0], r[1], r[0] + sp, r[3]]; }
-      b(KS ? kmat(mats, KS.splash, { roughness: .3 }) : 'white').rect(sb, y + .9, y + 1.45);
-      b(kw).rect(wu, y + 1.45, y + 2.15);
-      // bar handles along the door fronts
-      const along = k.wall === 0 || k.wall === 2, f = k.wall === 0 ? r[3] : k.wall === 2 ? r[1] : k.wall === 1 ? r[0] : r[2], fw = k.wall === 0 ? wu[3] : k.wall === 2 ? wu[1] : k.wall === 1 ? wu[0] : wu[2];
-      const n0 = along ? r[0] : r[1], n1 = along ? r[2] : r[3], cnt = Math.max(1, Math.round((n1 - n0) / .6)), dsg = (k.wall === 0 || k.wall === 3) ? 1 : -1;
-      for (let i = 0; i < cnt; i++) { const c = n0 + (i + .5) * (n1 - n0) / cnt, h0 = c - .12, h1 = c + .12;
-        [[f, y + .74, y + .76], [fw, y + 1.5, y + 1.52]].forEach(([ff, a0, a1]) => b('black').rect(along ? [h0, Math.min(ff, ff + dsg * .025), h1, Math.max(ff, ff + dsg * .025)] : [Math.min(ff, ff + dsg * .025), h0, Math.max(ff, ff + dsg * .025), h1], a0, a1)); }
+      const [a0, a1] = span(k), [, ax] = frontOf(k);
+      b('black').rect(face(k, a0, a1, -.6, -.07), y, y + .1);                        // toe-kick
+      b(kb).rect(face(k, a0, a1, -.6, 0), y + .1, y + .86);                          // base units
+      b(kt).rect(face(k, a0 - (ax === 0 ? .01 : 0), a1, -.6, .02), y + .86, y + .9);  // worktop
+      // wall units, except over windows and over the hob (a hood sits there)
+      const hob = T.fix.find(f => f.flat === k.flat && f.t === 'hob' && f.r === k.wall && (ax === 0 ? f.x > a0 && f.x < a1 : f.z > a0 && f.z < a1));
+      const gaps = winOn(k); let cut = [[a0, a1]];
+      gaps.forEach(([g0, g1]) => { cut = cut.flatMap(([c0, c1]) => g1 <= c0 || g0 >= c1 ? [[c0, c1]] : [[c0, g0], [g1, c1]].filter(([p, q]) => q - p > .45)); });
+      cut.forEach(([c0, c1]) => b(KS ? kmat(mats, KS.splash, { roughness: .3 }) : 'white').rect(face(k, c0, c1, -.6, -.58), y + .9, y + 1.45));   // splashback, not across windows
+      cut.forEach(([c0, c1]) => { b(kw).rect(face(k, c0, c1, -.6, -.25), y + 1.45, y + 2.2); b('led').rect(face(k, c0, c1, -.32, -.27), y + 1.43, y + 1.45);
+        const n = Math.max(1, Math.round((c1 - c0) / .5)); for (let i = 0; i < n; i++) { const c = c0 + (i + .5) * (c1 - c0) / n; b('black').rect(face(k, c - .1, c + .1, -.25, -.23), y + 1.5, y + 1.52); } });
+      if (hob) { const hc = ax === 0 ? hob.x : hob.z;
+        b('steel').rect(face(k, hc - .3, hc + .3, -.6, -.28), y + 1.36, y + 1.45);                       // hood under the wall units
+        if (!cut.some(([c0, c1]) => hc > c0 && hc < c1)) b('steel').rect(face(k, hc - .15, hc + .15, -.6, -.4), y + 1.45, y + 2.2);
+        b('black').rect(face(k, hc - .29, hc + .29, 0, .012), y + .16, y + .76); b('steel').rect(face(k, hc - .24, hc + .24, .012, .03), y + .7, y + .72); }   // oven below the hob
+      // door handles on the base units, skipping the oven, washer and sink fronts
+      const skip = [].concat(hob ? [[ax === 0 ? hob.x : hob.z]] : [], KIT.filter(q => q.flat === k.flat && q.t === 'washer' && q.wall === k.wall).map(q => [ax === 0 ? (q.b[0] + q.b[2]) / 2 : (q.b[1] + q.b[3]) / 2]));
+      const n = Math.max(1, Math.round((a1 - a0) / .5));
+      for (let i = 0; i < n; i++) { const c = a0 + (i + .5) * (a1 - a0) / n; if (skip.some(([q]) => Math.abs(q - c) < .3)) continue; b('black').rect(face(k, c - .1, c + .1, 0, .02), y + .76, y + .78); }
+    });
+    KIT.forEach(q => {
+      const k = { b: q.b, wall: q.wall }, KS = L >= 1 ? kitchenOf(L, q.flat) : null, [a0, a1] = span(k), [f, ax, sg] = frontOf(k), c = (a0 + a1) / 2;
+      if (q.t === 'tall') {     // fridge-freezer housing, full height, with the vent grille at the foot
+        b(KS ? kmat(mats, KS.tall) : 'unit').rect(face(k, a0, a1, -.6, 0), y + .1, y + 2.2); b('black').rect(face(k, a0, a1, -.6, -.07), y, y + .1);
+        b('steel').rect(face(k, a0 + .08, a1 - .08, 0, .01), y + .12, y + .2); b('black').rect(face(k, a0 + .04, a0 + .06, 0, .02), y + .9, y + 1.5);
+        b('black').rect(face(k, a0 + .04, a0 + .06, 0, .02), y + 1.25, y + 1.27);
+      } else {                  // washer-dryer: white front with a round steel-rimmed door
+        b('white').rect(face(k, a0 + .02, a1 - .02, -.02, .005), y + .1, y + .84);
+        const door = (rad, mat, t) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, t, 28), mats[mat]); m.rotation[ax === 0 ? 'x' : 'z'] = Math.PI / 2;
+          const o = f + sg * (.005 + t / 2); m.position.set((ax === 0 ? c : o) - CX, y + .44, (ax === 0 ? o : c) - CZ); grp.add(m); };
+        door(.2, 'steel', .03); door(.15, 'black', .04);
+      }
     });
     T.fix.forEach(f => fixture(f, y, b));
     T.furn.forEach(f => furniture(f, y, b, L, mats));
@@ -420,7 +446,11 @@
     } else if (f.t === 'hob') {
       b('black').rect([R[0] + .03, R[1] + .03, R[2] - .03, R[3] - .03], y + .9, y + .912);
     } else if (f.t === 'sink') {
-      b('steel').rect([R[0] - .05, R[1] - .02, R[2] + .05, R[3] + .02], y + .9, y + .908);
+      b('steel').rect([R[0] + .02, R[1] + .02, R[2] - .02, R[3] - .02], y + .9, y + .908);
+      const back = sideRect(f, .05, .03), cx = (back[0] + back[2]) / 2, cz = (back[1] + back[3]) / 2;   // tall tap at the back of the sink
+      b('steel').rect([cx - .02, cz - .02, cx + .02, cz + .02], y + .9, y + 1.25);
+      const sp = sideRect(f, .22, .03), scx = (sp[0] + sp[2]) / 2, scz = (sp[1] + sp[3]) / 2, al = f.r === 0 || f.r === 2;
+      b('steel').rect(al ? [cx - .015, sp[1], cx + .015, sp[3]] : [sp[0], cz - .015, sp[2], cz + .015], y + 1.22, y + 1.25);
     }
   }
   function furniture(f, y, b, L, mats) {
@@ -430,7 +460,7 @@
       b('black').rect([R[0] + .05, R[1] + .05, R[2] - .05, R[3] - .05], y, y + .1);
       b(kmat(mats, KS.island || KS.base)).rect(R, y + .1, y + .87);
       const ov = .25;   // worktop overhangs on the stool side for knee room
-      b(kmat(mats, KS.islandTop || KS.top, { roughness: .35 })).rect([R[0] - (f.r === 3 ? ov : .03), R[1] - .03, R[2] + (f.r === 1 ? ov : .03), R[3] + .03], y + .87, y + .91);
+      b(kmat(mats, KS.islandTop || KS.top, { roughness: .35 })).rect([R[0] - (f.r === 3 ? ov : .03), R[1] - (f.r === 0 ? ov : .03), R[2] + (f.r === 1 ? ov : .03), R[3] + (f.r === 2 ? ov : .03)], y + .87, y + .91);
       return;
     }
     if (t === 'stool') {    // bar stool: black seat on oak legs
@@ -477,6 +507,16 @@
       b('furnWood').rect(R, y + .72, y + .76); b('furnWood').rect(sideRect(f, .06), y, y + .72);
       const opp = { 0: 2, 2: 0, 1: 3, 3: 1 }[f.r]; const c = sideRect(Object.assign({}, f, { r: opp }), .42, -.3);
       const cx = (c[0] + c[2]) / 2, cz = (c[1] + c[3]) / 2; b('chair').rect([cx - .21, cz - .21, cx + .21, cz + .21], y + .42, y + .47);
+    } else if (t === 'tableR') {   // dining table for four, as drawn on the plans: table 1.2 x 0.8 with two chairs on each long side
+      const along = true, cx = f.x, cz = f.z, lw = 1.2, dw = .8;   // every table on the plans is drawn long side east-west, chairs north and south
+      const T0 = along ? [cx - lw / 2, cz - dw / 2, cx + lw / 2, cz + dw / 2] : [cx - dw / 2, cz - lw / 2, cx + dw / 2, cz + lw / 2];
+      b('furnWood').rect(T0, y + .72, y + .76);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([i, j]) => b('furnWood').rect([cx + i * ((along ? lw : dw) / 2 - .07) - .03, cz + j * ((along ? dw : lw) / 2 - .07) - .03, cx + i * ((along ? lw : dw) / 2 - .07) + .03, cz + j * ((along ? dw : lw) / 2 - .07) + .03], y, y + .72));
+      [-.3, .3].forEach(o => [-1, 1].forEach(sd => {
+        const px = along ? cx + o : cx + sd * (dw / 2 + .22), pz = along ? cz + sd * (dw / 2 + .22) : cz + o;
+        b('chair').rect([px - .2, pz - .2, px + .2, pz + .2], y + .43, y + .48); b('chair').rect([px - .03, pz - .03, px + .03, pz + .03], y, y + .43);
+        const bk = along ? [px - .2, pz + sd * .18 - .02, px + .2, pz + sd * .18 + .02] : [px + sd * .18 - .02, pz - .2, px + sd * .18 + .02, pz + .2];
+        b('chair').rect(bk, y + .48, y + .85); }));
     } else if (t === 'table' || t === 'dining') {
       const cx = f.x, cz = f.z, w = Math.min(f.w, 1.3), d = Math.min(f.d, 1.3);
       if (t === 'dining') {
@@ -884,7 +924,7 @@
       sc.add(buildSite(mats));
       sc.background = new THREE.Color('#e4e9ec');
       this.eyeY = L * H + 1.6; this.yaw = 0; this.pitch = -.05; this.L = L;
-      this.rooms = rooms; this.walls = [].concat(T.ext, T.core, T.sep, T.part, T.tops.map(t => t.b), T.ward);
+      this.T = T; this.pos = pos; this.rooms = rooms; this.walls = [].concat(T.ext, T.core, T.sep, T.part, T.tops.map(t => t.b), (T.kit || []).map(q => q.b), T.ward);
       this.walls = this.walls.concat(T.win.map(w => [w[0] + .12, w[1] + .12, w[2] - .12, w[3] - .12]).filter(w => w[2] > w[0] && w[3] > w[1]));
       this.furnBoxes = T.furn.concat(T.fix.filter(f => f.t !== 'hob' && f.t !== 'sink')).map(f => { const k = f.t === 'dining' ? .5 : 1; return [f.x - f.w / 2 * k, f.z - f.d / 2 * k, f.x + f.w / 2 * k, f.z + f.d / 2 * k]; });
       this.cam.position.set(0, this.eyeY, 0);
@@ -893,10 +933,9 @@
       this.buildGrid();
       // start in the lounge, looking across the room (the hall start used to face an open door leaf)
       const start = rooms.find(r => r.name === 'Lounge') || rooms.find(r => r.name === 'Hall') || rooms[0];
-      let [sx, sz] = this.nearestFree(start.x, start.z); const sy = start.name === 'Hall' ? this.bestYaw(sx, sz) : this.viewYaw(sx, sz);
-      for (let d = 0; d < 1.6; d += .1) { if (this.blocked(sx + Math.sin(sy) * .1, sz + Math.cos(sy) * .1, .3)) break; sx += Math.sin(sy) * .1; sz += Math.cos(sy) * .1; }
-      this.pos3 = new THREE.Vector3(sx - CX, this.eyeY, sz - CZ); this.goal = this.pos3.clone();
-      this.yaw = sy; this.pitch = -.05; this.cam.position.copy(this.pos3);
+      const v0 = this.roomView(start);
+      this.pos3 = new THREE.Vector3(v0.x - CX, this.eyeY, v0.z - CZ); this.goal = this.pos3.clone();
+      this.yaw = v0.yaw; this.pitch = v0.pitch; this.cam.position.copy(this.pos3);
       this.fadeEl = document.createElement('div'); this.fadeEl.className = 'v3-fade'; host.appendChild(this.fadeEl);
     }
   };
@@ -919,7 +958,7 @@
   Viewer.prototype.viewYaw = function (x, z) {
     // look across the room towards the farthest window that can be seen from here, else the most open direction
     let best = null, bd = 0;
-    for (const w of M.typ.win) {
+    for (const w of (this.T || M.typ).win) {
       const wx = (w[0] + w[2]) / 2, wz = (w[1] + w[3]) / 2, d = Math.hypot(wx - x, wz - z);
       if (d > 8 || d < 1.2) continue;
       let ok = true;
@@ -938,14 +977,71 @@
     }
     return best;
   };
+  // where to stand in a room and which way to face: look at what the room is for, from a point inside it with all of it in view
+  const ROOM_ITEMS = { Kitchen: ['tops', 'island'], Lounge: ['sofa', 'sofaL', 'coffee', 'unit'], Dining: ['tableR', 'dining', 'table', 'island'],
+    'Bedroom 1': ['bed2', 'bed1'], 'Bedroom 2': ['bed2', 'bed1'], 'Bedroom': ['bed2', 'bed1'], 'Shower room': ['shower', 'wc', 'basin'] };
+  Viewer.prototype.roomView = function (r) {
+    const T = this.T, pos = this.pos, rooms = this.rooms.filter(q => q.name !== 'Hall');
+    const nearestRoom = (x, z) => { let b = null, bd = 1e9; for (const q of this.rooms) { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = q; } } return b; };
+    const want = ROOM_ITEMS[r.name];
+    if (!want) {   // hall: from a spot in the hall, look along its longest clear line, not into an open door leaf
+      const segX = (ax, az, bx, bz, cx2, cz2, dx2, dz2) => { const d = (bx - ax) * (dz2 - cz2) - (bz - az) * (dx2 - cx2); if (Math.abs(d) < 1e-9) return false;
+        const u = ((cx2 - ax) * (dz2 - cz2) - (cz2 - az) * (dx2 - cx2)) / d, v = ((cx2 - ax) * (bz - az) - (cz2 - az) * (bx - ax)) / d; return u > 0 && u < 1 && v > 0 && v < 1; };
+      const leaves = (T.leaves || []).map(l => [l[0], l[1], l[2], l[3]]);
+      const ray = (x, z, a) => { const dx = -Math.sin(a), dz = -Math.cos(a); let d = 0; while (d < 6 && !this.blocked(x + dx * d, z + dz * d, .05, true)) d += .1;
+        for (const l of leaves) if (segX(x, z, x + dx * d, z + dz * d, l[0], l[1], l[2], l[3])) { let lo = 0, hi = d; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (segX(x, z, x + dx * m, z + dz * m, l[0], l[1], l[2], l[3])) hi = m; else lo = m; } d = lo; }
+        return d; };
+      let hb = null, hs = -1;
+      for (const rad of [0, .5, .9, 1.3]) for (let k = 0; k < (rad ? 24 : 1); k++) { const a0 = k / 24 * Math.PI * 2, x = r.x + Math.cos(a0) * rad, z = r.z + Math.sin(a0) * rad;
+        if (this.blocked(x, z, .3) || nearestRoom(x, z) !== r) continue;
+        for (let j = 0; j < 36; j++) { const a = j / 36 * Math.PI * 2, sc = Math.min(ray(x, z, a), 5) + .5 * Math.min(ray(x, z, a - .35), 4) + .5 * Math.min(ray(x, z, a + .35), 4);
+          if (sc > hs) { hs = sc; hb = [x, z, a]; } } }
+      if (!hb) { const [hx, hz] = this.nearestFree(r.x, r.z); return { x: hx, z: hz, yaw: this.bestYaw(hx, hz), pitch: -.08 }; }
+      return { x: hb[0], z: hb[1], yaw: hb[2], pitch: -.1 };
+    }
+    let pts = [];
+    if (want.includes('tops')) T.tops.filter(t => t.flat === pos).forEach(t => pts.push([(t.b[0] + t.b[2]) / 2, (t.b[1] + t.b[3]) / 2]));
+    T.furn.concat(T.fix).filter(f => f.flat === pos && want.includes(f.t)).forEach(f => {
+      const own = want.includes('tops') || nearestRoom(f.x, f.z) === r || rooms.filter(q => q.name === r.name).length === 0;
+      if (own || /Bedroom|Shower/.test(r.name) && Math.hypot(f.x - r.x, f.z - r.z) < 2.6) pts.push([f.x, f.z]); });
+    if (/Bedroom|Shower/.test(r.name)) pts = pts.filter(p => Math.hypot(p[0] - r.x, p[1] - r.z) < 2.6);
+    if (!pts.length) pts = [[r.x, r.z]];
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const inFlat = (x, z) => (T.flatFloor[pos] || []).some(q => x > q[0] && x < q[2] && z > q[1] && z < q[3]);
+    const clear = (x, z) => { const d = Math.hypot(cx - x, cz - z); for (let t = .2; t < d - .7; t += .1) if (this.blocked(x + (cx - x) * t / d, z + (cz - z) * t / d, .03, true)) return false; return true; };
+    const open = /Kitchen|Lounge|Dining/.test(r.name), small = /Shower/.test(r.name);
+    const radii = small ? [1.3, 1.1, 1.5, .9] : open ? [3.0, 2.7, 3.3, 2.4, 3.6, 2.1, 1.8] : [2.4, 2.1, 2.7, 1.8, 1.5];
+    const seen = (x, z) => pts.filter(p => { const d = Math.hypot(p[0] - x, p[1] - z); for (let t = .3; t < d - .5; t += .1) if (this.blocked(x + (p[0] - x) * t / d, z + (p[1] - z) * t / d, .03, true)) return false; return true; }).length / pts.length;
+    let best = null, bs = -1e9;
+    if (r.name === 'Kitchen') {   // like the kitchen designs: stand square-on to the longest run, about three metres back
+      const runs = T.tops.filter(t => t.flat === pos).map(t => ({ t, len: Math.max(t.b[2] - t.b[0], t.b[3] - t.b[1]) })).sort((p, q) => q.len - p.len);
+      const k = runs[0] && runs[0].t;
+      if (k) { const mx = (k.b[0] + k.b[2]) / 2, mz = (k.b[1] + k.b[3]) / 2, n = { 0: [0, 1], 2: [0, -1], 1: [-1, 0], 3: [1, 0] }[k.wall];
+        for (const dist of [3.2, 2.9, 3.5, 2.6, 3.8, 4.1, 2.3]) for (const off of [0, .4, -.4, .8, -.8, 1.2, -1.2]) {
+          const x = mx + n[0] * dist + n[1] * off, z = mz + n[1] * dist + n[0] * off;
+          if (!inFlat(x, z) || this.blocked(x, z, .3) || !clear(x, z)) continue;
+          const sc = seen(x, z) - Math.abs(off) * .08 - Math.abs(dist - 3.2) * .05; if (seen(x, z) > .7 && sc > bs) { bs = sc; best = [x, z]; } }
+        if (best) { const [px, pz] = best, tx = (mx + cx) / 2, tz = (mz + cz) / 2; return { x: px, z: pz, yaw: Math.atan2(-(tx - px), -(tz - pz)), pitch: -.2 }; }
+      }
+    }
+    for (const room of [.5, .3]) {   // keep half a metre from walls if possible
+      radii.forEach((rad, ri) => { for (let k = 0; k < 48; k++) {
+        const a = k / 48 * Math.PI * 2, x = cx + Math.cos(a) * rad, z = cz + Math.sin(a) * rad;
+        if (!inFlat(x, z) || this.blocked(x, z, room) || !clear(x, z)) continue;
+        const nr = nearestRoom(x, z), inside = nr === r || (open && /Kitchen|Lounge|Dining/.test(nr.name));
+        if (!inside) continue;
+        const sc = seen(x, z) * 4 - ri * .15 + (nr === r ? .5 : 0);
+        if (sc > bs) { bs = sc; best = [x, z]; } } });
+      if (best) break;
+    }
+    if (!best) best = this.nearestFree(r.x, r.z);
+    const [px, pz] = best;
+    return { x: px, z: pz, yaw: Math.atan2(-(cx - px), -(cz - pz)), pitch: /Kitchen|Shower/.test(r.name) ? -.22 : -.12 };
+  };
   Viewer.prototype.goRoom = function (i) {
     const r = this.rooms[i]; if (!r) return;
-    let [px, pz] = this.nearestFree(r.x, r.z);
-    const yaw = r.name === 'Hall' ? this.bestYaw(px, pz) : this.viewYaw(px, pz), f = this.fadeEl;
-    // step back from what we are looking at for a wider view
-    const bx = Math.sin(yaw), bz = Math.cos(yaw);
-    for (let d = 0; d < 1.6; d += .1) { if (this.blocked(px + bx * .1, pz + bz * .1, .3)) break; px += bx * .1; pz += bz * .1; }
-    const jump = () => { this.pos3.set(px - CX, this.eyeY, pz - CZ); this.goal = this.pos3.clone(); this.path = null; this.yaw = yaw; this.yawGoal = null; this.pitch = -.05; this.idle = 0; };
+    const v = this.roomView(r), px = v.x, pz = v.z, yaw = v.yaw, f = this.fadeEl;
+    const jump = () => { this.pos3.set(px - CX, this.eyeY, pz - CZ); this.goal = this.pos3.clone(); this.path = null; this.yaw = yaw; this.yawGoal = null; this.pitch = v.pitch; this.idle = 0; };
     if (!f) return jump();
     f.style.opacity = 1; setTimeout(() => { jump(); f.style.opacity = 0; }, 220);
   };

@@ -1121,6 +1121,8 @@ function planSVG(svg,opts){
   // fixtures and furniture
   if(!opts.status){
     s+=T.tops.filter(t=>clip(t.b)).map(t=>rr(t.b,'pl-fix')).join('');
+    // fridge-freezer housing (cross) and washer-dryer (circle), as marked on the architect's plans
+    s+=(T.kit||[]).filter(q=>clip(q.b)).map(q=>{const [a,b2,c,d]=q.b,cx=(a+c)/2,cz=(b2+d)/2;return rr(q.b,'pl-fix')+(q.t==='tall'?`<line class="pl-fix" x1="${fmt(a)}" y1="${fmt(b2)}" x2="${fmt(c)}" y2="${fmt(d)}"/><line class="pl-fix" x1="${fmt(c)}" y1="${fmt(b2)}" x2="${fmt(a)}" y2="${fmt(d)}"/>`:`<circle class="pl-fix" cx="${fmt(cx)}" cy="${fmt(cz)}" r=".2"/>`)}).join('');
     s+=T.fix.filter(f=>!fl||inBox(f.x,f.z,vb,0)).map(fixSVG).join('');
     if(!opts.thumb)s+=T.furn.filter(f=>!fl||inBox(f.x,f.z,vb,0)).map(furnSVG).join('');
   }
@@ -1368,7 +1370,7 @@ function setTab(t){
   const a=ASSETS[u.pos]||{renders:[],tour:''};
   document.getElementById('d-ktab').hidden=!KITCHEN_IMG.has(u.name);
   if(t==='kitchen'&&KITCHEN_IMG.has(u.name)){
-    m.innerHTML=`<div class="drawing kitchen"><img src="img/kitchens/flat-${u.name.toLowerCase()}.jpg" alt="Kitchen design for flat ${u.name}"></div><div class="cap">Kitchen design for flat ${u.name}${u.pos>=6?', with an island and bar stools':''}. Colours and finishes as designed for this flat; appliances, accessories and the view are indicative. Tap to enlarge.</div>`;
+    m.innerHTML=`<div class="drawing kitchen"><img src="img/kitchens/flat-${u.name.toLowerCase()}.jpg" alt="Kitchen design for flat ${u.name}"></div><div class="cap">Kitchen design for flat ${u.name}: the colours, worktop and fittings for this flat${u.pos>=6?', with an island and bar stools':''}. The room in the picture is illustrative; the layout (where the sink, hob and oven, washer-dryer and fridge-freezer go) follows the architect's plan, as shown on the floor plan and in the 3D. Accessories and the view are indicative. Tap to enlarge.</div>`;
     const d=m.querySelector('.drawing');d.addEventListener('click',()=>d.classList.toggle('zoom'));track('open_kitchen',{flat:u.n});
   }else if(t==='plan'){
     if(sub==='drawing'){const key=u.floor===4&&u.pos===1?'4a':LET[u.pos-1].toLowerCase();m.innerHTML=`<div class="drawing"><img src="plans/flat-${key}.jpg" alt="Architect's warrant drawing for flat ${u.name}"></div><div class="cap">Architect's warrant drawing (LAS26001 Rev A). ${u.floor===4?'Fourth floor':'First floor; floors 2 and 3 are the same'}. Tap to zoom.</div>`;
@@ -1554,7 +1556,7 @@ document.getElementById('dev-about').textContent=CONFIG.developerAbout;
   const SPEC=[
     ['Safety',['Sprinklers in every flat (BS 9251)','Smoke and heat detectors (BS 5839-6)','Addressable fire alarm in the common areas','Fire-rated flat entrance doors','Two stairs, with wheelchair refuges on every floor']],
     ['Comfort',['Mechanical ventilation with heat recovery (MVHR) in every flat','Radiators and heated towel rails','Indoor drying space with humidity-controlled extract','Downlights in kitchen and shower room']],
-    ['Kitchen and shower room',['Fitted kitchen with hob, oven and sink','Space for a fridge-freezer','Walk-in shower, WC and basin','Fitted wardrobes in the bedrooms']],
+    ['Kitchen and shower room',['Fitted kitchen in its own design for each flat: hob with built-in oven, sink, washer-dryer and a tall fridge-freezer housing','Kitchen island with bar stools in the F and G two-bed flats','Walk-in shower, WC and basin','Fitted wardrobes in the bedrooms']],
     ['Building and garden',['8-person passenger lift to every floor','Separate entrance for residents','Shared garden with trees and planting','EV charging bay, 3 accessible bays','Covered cycle shelter for 10 bikes','Recycling store for five waste streams','Slate mansard roof with dormers on the fourth floor']]];
   document.getElementById('spec').innerHTML=SPEC.map(([h,l])=>`<div><b>${h}</b><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
 })();
